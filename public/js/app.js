@@ -224,7 +224,7 @@ function route() {
   document.body.className = q ? 'themed' : '';
   document.body.style.cssText = t ? look(t) : '';
   dust($('#dust'), t?.dust || 'none', t?.hot);
-  $('meta[name=theme-color]').content = t?.bg || '#ffd94a';
+  $('meta[name=theme-color]').content = t?.bg || '#cddbc6';
   if (q && page === 'quiz') intro(q); else if (q && page === 'play') play(q); else if (q && page === 'result') results(q);
   else if (page === 'labels') labels(); else if (page === 'login') login(); else home();
   document.title = q ? `${q.name} quiz, Labelled` : 'Labelled';
