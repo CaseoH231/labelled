@@ -44,4 +44,6 @@ const SCENES = {
   },
   mbti: () => `<g class="l bob" font-family="Chakra Petch,sans-serif" font-weight="600">${[...'EISNTFJP'].map((c, i) => `<text x="${40 + i * 178}" y="${i % 2 ? 400 : 260}" font-size="${170 + (i % 3) * 50}" fill="var(--s${i % 2 + 1})">${c}</text>`).join('')}</g>`
 };
+// Behind a page, every layer is its own picture, so moving one never means redrawing the rest.
+export const backdrop = id => (SCENES[id] || SCENES.home)().split(/(?=<g class="l)/).map(g => { const c = g.match(/^<g class="l ?([^"]*)/)[1]; return `<svg class="scene layer ${c}" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${g}</svg>`; }).join('');
 export const scene = id => `<svg class="scene" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${(SCENES[id] || SCENES.home)()}</svg>`;

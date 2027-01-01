@@ -2,7 +2,7 @@ import { QUIZZES, byId } from './quizzes.js';
 import * as E from './engine.js';
 import * as S from './store.js';
 import { ask, esc } from './play.js';
-import { scene } from './scenes.js';
+import { scene, backdrop } from './scenes.js';
 import * as Life from './life.js';
 import { tidy, autoTidy } from './text.js';
 import { artFor, animalIn, wandArt, patronusArt } from './draw.js';
@@ -300,7 +300,7 @@ function route() {
   document.body.className = q ? 'themed' : '';
   document.body.style.cssText = t ? look(t) : '';
   const where = q?.id || 'home', B = $('#backdrop');
-  if (B.dataset.at !== where) { B.dataset.at = where; B.innerHTML = scene(where); }
+  if (B.dataset.at !== where) { B.dataset.at = where; B.innerHTML = backdrop(where); }
   atmosphere(q);
   if (q && page === 'quiz') intro(q); else if (q && page === 'play') play(q); else if (q && page === 'result') results(q);
   else if (page === 'labels') labels(); else if (page === 'login') login(); else home();
