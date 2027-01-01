@@ -11,6 +11,8 @@ Labelled is a quiz and label-collecting site for the owner and their friends. Se
 - Never store or log passwords. Escape anything a person typed with `esc()`.
 - After a big update, summarise what changed and end with the total lines of code.
 
+- Run `node release.mjs` before every push that changes `public/`. It stops browsers mixing old and new files. Commit JS changes first, then run it and commit again.
+
 ## Plan
 1. Done: site, accounts, profile, all eleven quizzes, tie-breakers, wand and Patronus drawings.
 2. Next: friends, with shareable profiles and comparing labels. This needs new Firestore rules.
