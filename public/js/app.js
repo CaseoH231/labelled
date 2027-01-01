@@ -1,27 +1,39 @@
-import { QUIZZES, SOON, ALL, byId } from './quizzes.js';
+import { QUIZZES, byId } from './quizzes.js';
 import * as E from './engine.js';
 import * as S from './store.js';
 import { ask, dust, esc } from './play.js';
+import { tidy, autoTidy } from './text.js';
+import { artFor, animalIn } from './draw.js';
 
+const nice = s => esc(tidy(s));
 const $ = s => document.querySelector(s), view = $('#view');
-const RUNS = 'labelled-runs';
+const RUNS = 'labelled-runs-2', SCALE = ['No', 'Not really', 'Kind of', 'Mostly', 'So me'];
 let runs = {};
 try { runs = JSON.parse(localStorage.getItem(RUNS)) || {}; } catch { /* private window */ }
 const keep = () => { try { localStorage.setItem(RUNS, JSON.stringify(runs)); } catch { /* private window */ } };
 
 const look = t => `--bg:${t.bg};--ink:${t.ink};--card:${t.card || t.bg};--cardInk:${t.cardInk || t.ink};--hot:${t.hot || t.ink};--on:${t.on || t.bg};--font:'${t.font}'`;
-const emblem = (q, l) => l.k && q.results ? l.k.slice(0, 3).map(k => q.results[k]?.e || '').join('') : esc((l.label || '?').replace(/^District /, '').match(/^\d+|./)[0]);
+// The picture on a label. Labels added by hand may only have a name, so look that up.
+function emblem(q, l) {
+  if (q.id === 'mbti') return esc(l.label.slice(0, 4));
+  const R = q.results, known = Object.keys(R).find(k => l.label === R[k].n || (q.id === 'wand' && l.label.startsWith(R[k].n)));
+  const ks = (l.k?.length ? l.k : known ? [known] : []).filter(k => R[k]);
+  if (l.even && q.id === 'faction' || (l.even && !ks.length)) return '◇';
+  return ks.length ? ks.slice(0, l.even ? 2 : 1).map(k => R[k].i || R[k].e).join('') : esc((l.label || '?')[0]);
+}
+const tidied = l => ({ ...l, label: tidy(l.label), sub: tidy(l.sub) });
+const markClass = (q, l) => `mark ${q.id === 'mbti' || (l.even && q.id !== 'faction' && l.k?.length > 1) ? 'two' : ''}`;
 
 /* ---------- pages ---------- */
 
 function tag(q, l, i = 0) {
   return `<article class="tag" style="${look(q.theme)};--tilt:${[-1.4, .9, -.6, 1.5, -1][i % 5]}deg">
-    <p class="kind">${esc(q.name)}</p><div class="mark ${l.k?.length > 1 && !l.even ? 'two' : ''}">${l.even ? '◇' : emblem(q, l)}</div>
-    <h3>${esc(l.label)}</h3>${l.sub ? `<p class="sub">${esc(l.sub)}</p>` : ''}</article>`;
+    <p class="kind">${esc(q.name)}</p>${artFor(q.id, tidied(l)) || `<div class="${markClass(q, l)}">${emblem(q, l)}</div>`}
+    <h3>${nice(l.label)}</h3>${l.sub ? `<p class="sub">${nice(l.sub)}</p>` : ''}</article>`;
 }
 
 function home() {
-  const done = S.me.labels, mine = ALL.filter(q => done[q.id]).slice(0, 5);
+  const done = S.me.labels, mine = QUIZZES.filter(q => done[q.id]).slice(0, 5);
   const show = mine.length >= 3 ? mine.map(q => [q, done[q.id]]) : [
     ['cabin', { k: ['Hm'], label: 'Hermes' }], ['nation', { k: ['E'], label: 'Earth' }], ['class', { k: ['Bd'], label: 'Bard' }], ['enneagram', { k: ['7'], label: 'Type 7, Enthusiast' }], ['alignment', { k: ['CG'], label: 'Chaotic good' }]
   ].map(([id, l]) => [byId(id), l]);
@@ -29,40 +41,51 @@ function home() {
     <p>Take a quiz, get a label, and collect the whole set on your profile. ${S.user ? '' : 'You can start without an account.'}</p>
     <a class="btn" href="#quizzes">Pick a quiz</a> <a class="btn ghost" href="#labels">My labels</a></div>
     <div class="pile" aria-label="${mine.length >= 3 ? 'Some of your labels' : 'Example labels'}">${show.map(([q, l], i) => tag(q, l, i)).join('')}</div></section>
-  <section id="all"><h2>Quizzes</h2><div class="posters">${QUIZZES.map(poster).join('')}</div>
-  <h2>Being built next</h2><p>You can already add these to your profile if you know yours.</p>
-  <ul class="soon">${SOON.map(q => `<li style="${look(q.theme)}"><b>${q.name}</b><span>${q.from}</span></li>`).join('')}</ul></section>`;
+  <section id="all"><h2>Quizzes</h2><div class="posters">${QUIZZES.map(poster).join('')}</div></section>`;
 }
+const going = q => { const r = runs[q.id]; return r?.i && !E.finished(q, r); };
 function poster(q) {
   const l = S.me.labels[q.id], r = runs[q.id];
-  const state = r?.i ? `Carry on, ${r.i} of ${E.length(q)} done` : l ? `You got ${esc(l.label)}` : `${E.length(q)} questions`;
-  return `<a class="poster" href="#quiz-${q.id}" style="${look(q.theme)}"><span>${q.from}</span><h3>${q.name}</h3><div class="mini">${Object.values(q.results).slice(0, 5).map(x => `<i>${x.e}</i>`).join('')}</div><b>${state}</b></a>`;
+  const state = going(q) ? `Carry on from question ${r.i + 1}` : l ? `You got ${nice(l.label)}` : `${E.count(q)} questions, plus tie-breakers`;
+  return `<a class="poster" href="#quiz-${q.id}" style="${look(q.theme)}"><span>${q.from}</span><h3>${q.name}</h3><div class="mini">${Object.values(q.results).filter((x, i, a) => a.findIndex(y => y.e === x.e) === i).slice(0, 5).map(x => `<i>${x.e}</i>`).join('')}</div><b>${state}</b></a>`;
 }
 
 function intro(q) {
   const r = runs[q.id];
-  view.innerHTML = `<section class="intro"><p class="from">${q.from}</p><h1>${q.title}</h1><p>${q.about}</p><p><b>${q.how}</b></p>
-    <div class="row"><a class="btn" href="#play-${q.id}">${r?.i ? 'Carry on' : 'Start'}</a>${r?.i ? '<button class="btn ghost" id="fresh">Start over</button>' : ''}<button class="btn ghost" id="know">I know mine</button></div>
+  if (r && !going(q)) { delete runs[q.id]; keep(); }          // finished last time, so start fresh
+  view.innerHTML = `<section class="intro"><p class="from">${q.from}</p><h1>${q.title}</h1><p>${q.about}</p><p><b>${q.how}</b></p><p>${E.count(q)} questions. If it’s close at the end, you’ll get tie-breakers until there’s a clear answer.</p>
+    <div class="row"><a class="btn" href="#play-${q.id}">${going(q) ? 'Carry on' : 'Start'}</a>${going(q) ? '<button class="btn ghost" id="fresh">Start over</button>' : ''}<button class="btn ghost" id="know">I know mine</button></div>
     <div id="manual"></div>
-    <h2>What you could get</h2><ul class="could">${Object.values(q.results).map(x => `<li><i>${x.e}</i>${x.n}</li>`).join('')}</ul></section>`;
+    <h2>What you could get</h2><ul class="could">${(q.types ? q.options.map(o => `<li>${o}</li>`) : Object.values(q.results).map(x => `<li>${q.id === 'wand' ? '' : `<i>${x.e}</i>`}${x.n}</li>`)).join('')}${q.stall ? `<li><i>◇</i>${q.stall.label}</li>` : ''}</ul></section>`;
   $('#fresh')?.addEventListener('click', () => { delete runs[q.id]; keep(); location.hash = `play-${q.id}`; });
   $('#know').onclick = () => manual(q, $('#manual'));
 }
 
 // Add a label by hand.
 function manual(q, box) {
-  const opts = q.results ? Object.entries(q.results).map(([k, x]) => [k, q.id === 'enneagram' ? `Type ${k}, ${x.n}` : x.n]) : q.options?.map(o => [o, o]);
+  const opts = q.free ? null : q.options ? q.options.map(o => [o, o]) : Object.entries(q.results).map(([k, x]) => [k, q.id === 'enneagram' ? `Type ${k}, ${x.n}` : x.n]);
+  if (q.stall) opts.push(['_', q.stall.label]);
   const old = S.me.labels[q.id];
-  box.innerHTML = `<form class="form"><label for="mLabel">Your ${esc(q.name.toLowerCase().replace('mbti', 'MBTI').replace('hogwarts', 'Hogwarts'))}</label>
-    ${opts ? `<select id="mLabel">${opts.map(([v, n]) => `<option value="${esc(v)}" ${old?.label === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : `<input id="mLabel" maxlength="60" required placeholder="${esc(q.hint)}" value="${esc(old?.label || '')}">`}
-    <label for="mSub">Anything to add? <small>Optional, like a wing or a close second</small></label><input id="mSub" maxlength="60" value="${esc(old?.sub || '')}">
-    <button class="btn">Save label</button><p class="err" aria-live="polite"></p></form>`;
+  box.innerHTML = `<form class="form"><label for="mLabel">Your ${esc(['house', 'patronus', 'mbti', 'enneagram'].includes(q.id) ? q.name : q.name.toLowerCase())}</label>
+    ${opts ? `<select id="mLabel">${opts.map(([v, n]) => `<option value="${esc(v)}" ${old?.label === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : `<input id="mLabel" maxlength="60" required placeholder="${esc(q.hint)}" value="${nice(old?.label)}">`}
+    <label for="mSub">Anything to add? <small>Optional, like ${q.id === 'wand' ? 'its length and bend: 10 3/4 inches, supple' : q.id === 'patronus' ? 'when you got it' : 'a wing or a close second'}</small></label><input id="mSub" maxlength="60" value="${nice(old?.sub)}">
+    ${q.free ? `<div id="sketch" style="background:${q.theme.bg}"></div><p id="sketchNote" aria-live="polite"></p>` : ''}<button class="btn">Save label</button><p class="err" aria-live="polite"></p></form>`;
   box.querySelector('form').onsubmit = e => {
     e.preventDefault();
-    const v = $('#mLabel').value.trim(); if (!v) return;
+    const v = q.free ? tidy($('#mLabel').value) : $('#mLabel').value; if (!v) return;
     const pair = opts?.find(o => o[0] === v);
-    store(box.querySelector('.err'), () => S.setLabel(q.id, { label: pair ? pair[1] : v, sub: $('#mSub').value.trim(), ...(q.results ? { k: [v] } : {}) }), () => go('labels'));
+    store(box.querySelector('.err'), () => S.setLabel(q.id, { label: pair ? pair[1] : v, sub: tidy($('#mSub').value), ...(v === '_' ? { even: true } : pair && !q.options ? { k: [v] } : {}) }), () => go('labels'));
   };
+  autoTidy($('#mSub'));
+  if (q.free) {                                              // draw it as they type
+    autoTidy($('#mLabel'));
+    const sketch = () => {
+      const l = tidied({ label: $('#mLabel').value, sub: $('#mSub').value });
+      $('#sketch').innerHTML = artFor(q.id, l.label ? l : { label: q.hint, sub: '' });
+      $('#sketchNote').textContent = q.id === 'patronus' && l.label && !animalIn(l.label) ? 'I don’t know how to draw that one yet, so it’ll be a wisp of mist.' : '';
+    };
+    $('#mLabel').addEventListener('input', sketch); $('#mSub').addEventListener('input', sketch); sketch();
+  }
   $('#mLabel').focus(); box.scrollIntoView({ block: 'nearest' });
 }
 async function store(err, work, then) {
@@ -71,32 +94,27 @@ async function store(err, work, then) {
 const go = h => { if (location.hash === '#' + h) route(); else location.hash = h; };
 
 function play(q) {
-  const run = runs[q.id] ||= E.newRun(), total = E.length(q);
-  if (run.i >= total) return go(`result-${q.id}`);
+  const run = runs[q.id] ||= E.newRun(), n = E.count(q);
+  if (E.finished(q, run)) return go(`result-${q.id}`);
   view.innerHTML = `<section class="play m-${q.mode}"><div class="bar"><i></i></div><div class="top"><button class="btn ghost" id="back">Back</button><span id="count"></span><a class="btn ghost" href="#quiz-${q.id}">Leave</a></div>
     ${q.type === 'rate' ? '<svg id="sym" viewBox="-125 -125 250 250" aria-hidden="true"></svg>' : ''}<h1 id="ask" tabindex="-1" aria-live="polite"></h1><div id="box"></div></section>`;
-  const next = () => { run.i++; keep(); if (run.i >= total) reveal(q); else draw(); };
+  const next = () => { run.i++; keep(); if (E.finished(q, run)) reveal(q); else draw(); };
   $('#back').onclick = () => { if (run.i) { run.i--; keep(); draw(); } };
   function draw() {
-    const i = run.i, n = q.type === 'rate' ? 36 : q.questions.length;
-    $('.bar i').style.width = `${i / total * 100}%`; $('#count').textContent = `${i + 1} of ${total}`;
+    const i = run.i, box = $('#box'), was = run.a[i];
+    const set = v => { if (run.a[i] !== v) { run.a[i] = v; run.t = []; } next(); };   // changing an answer clears the tie-breakers
+    $('.bar i').style.width = `${Math.min(1, i / n) * 100}%`;
+    $('#count').textContent = i < n ? `${i + 1} of ${n}` : `Tie-breaker ${i - n + 1}`;
     $('#back').style.visibility = i ? 'visible' : 'hidden';
     if (q.type === 'rate') $('#sym').innerHTML = symbol(i);
-    const set = (arr, v) => { if (arr[i] !== v) { arr[i] = v; run.f = null; run.d = []; } next(); };
-    let was;
-    if (q.type === 'rate' && i < n) {
-      $('#ask').textContent = E.items(q)[i].s; ask('slide', $('#box'), q.scale, v => set(run.a, v), run.a[i]);
-    } else if (q.type === 'rate') {
-      const k = i - n, pair = E.duelPair(E.enneaFour(q, run), k);
-      $('#ask').textContent = q.ask[k >> 1];
-      ask('list', $('#box'), pair.map(t => q.duel[t][k >> 1]), v => { run.d[k] = pair[v]; next(); });
-    } else if (i < n) {
-      const x = q.questions[i], from = q.type === 'axis' ? 2 : 1; was = run.a[i];
-      $('#ask').textContent = x[from - 1]; ask(q.mode, $('#box'), x.slice(from).map(o => o[0]), v => set(run.a, v), was);
-    } else {
-      const f = E.finalists(q, run);
-      $('#ask').textContent = q.final; ask('list', $('#box'), f.map(k => q.results[k].line), v => { run.f = f[v]; next(); });
-    }
+    if (i >= n) {
+      const t = E.tieAt(q, run), j = i - n;
+      $('#ask').textContent = t.text;
+      ask(q.mode === 'deal' ? 'deal' : 'list', box, t.opts, v => { if (run.t[j] !== t.keys[v]) run.t = [...run.t.slice(0, j), t.keys[v]]; next(); });
+    } else if (q.type === 'rate') { $('#ask').textContent = E.enneaItems(q)[i].s; ask('slide', box, SCALE, set, was); }
+    else if (q.type === 'tug') { const x = q.questions[i]; $('#ask').textContent = 'Which side pulls harder?'; ask('tug', box, [x.l[1], x.r[1]], v => set(v - 2), was == null ? undefined : was + 2); }
+    else if (q.questions[i].s) { $('#ask').textContent = q.questions[i].s; ask('slide', box, SCALE, set, was); }
+    else { const x = q.questions[i], from = q.type === 'axis' ? 2 : 1; $('#ask').textContent = x[from - 1]; ask(q.mode, box, x.slice(from).map(o => o[0]), set); if (was != null) box.querySelector(`[data-i="${was}"]`)?.classList.add('before'); }
     scrollTo(0, 0); if (i) $('#ask').focus({ preventScroll: true });
   }
   draw();
@@ -115,34 +133,37 @@ function symbol(i, r) {
 
 // Press the seal to find out.
 function reveal(q) {
-  view.innerHTML = `<section class="reveal"><h1 tabindex="-1">It’s decided.</h1><button id="seal"><span>Tap to find out</span></button></section>`;
+  view.innerHTML = `<section class="reveal"><h1 tabindex="-1">${q.reveal[0]}</h1><button id="seal"><span>${q.reveal[1]}</span></button></section>`;
   view.querySelector('h1').focus({ preventScroll: true }); scrollTo(0, 0);
   $('#seal').onclick = e => { e.currentTarget.classList.add('broken'); setTimeout(() => go(`result-${q.id}`), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650); };
 }
 
 function results(q) {
   const run = runs[q.id];
-  if (!run || run.i < E.length(q)) return go(`quiz-${q.id}`);
-  const r = E.result(q, run), old = S.me.labels[q.id], same = old && old.label === r.label && (old.sub || '') === r.sub;
+  if (!run || !E.finished(q, run)) return go(`quiz-${q.id}`);
+  const r = E.result(q, run), old = S.me.labels[q.id], same = old && tidy(old.label) === tidy(r.label) && tidy(old.sub) === tidy(r.sub);
   const label = { label: r.label, sub: r.sub, k: r.k, even: !!r.even };
-  const text = r.even ? `You don’t fit in just one faction. You lean towards ${r.k.map(k => q.results[k].n).join(' and ')}, but only just.` : r.k.map(k => q.results[k].d).join(' ');
+  const text = r.d || q.results[r.k[0]].d;
   const max = r.rank[0]?.[1] || 1;
-  view.innerHTML = `<section class="result"><div class="badge">${q.type === 'rate' ? `<svg viewBox="-125 -125 250 250" role="img" aria-label="Enneagram symbol with type ${r.k[0]} highlighted">${symbol(42, r.k[0])}</svg>` : `<div class="mark ${r.k.length > 1 && !r.even ? 'two' : ''}">${r.even ? '◇' : emblem(q, r)}</div>`}</div>
-    <div><p class="from">${q.name}</p><h1 tabindex="-1">${esc(r.label)}</h1>${r.sub ? `<p class="sub">${esc(r.sub)}</p>` : ''}<p>${text}</p>
+  view.innerHTML = `<section class="result r-${q.id}"><div class="badge">${q.type === 'rate' ? `<svg viewBox="-125 -125 250 250" role="img" aria-label="Enneagram symbol with type ${r.k[0]} highlighted">${symbol(42, r.k[0])}</svg>` : artFor(q.id, r) || `<div class="${markClass(q, r)}">${emblem(q, r)}</div>`}</div>
+    <div><p class="from">${q.name}</p><h1 tabindex="-1">${esc(r.label)}</h1>${r.sub ? `<p class="sub">${nice(r.sub)}</p>` : ''}<p>${text}</p>
     ${r.wing ? `<p>Your wing is ${r.wing}, the ${q.results[r.wing].n}, which adds ${q.results[r.wing].wing}. Your tritype is your top type from each group: gut (8, 9, 1), heart (2, 3, 4) and head (5, 6, 7).</p>` : ''}
-    <p id="saved" aria-live="polite"></p><div class="row" id="acts"></div></div>
-    <div class="more">${q.type === 'axis' ? grid(q, r) : `<h2>How close it was</h2><div class="bars">${r.rank.map(([k, v]) => `<div class="${r.k.includes(k) ? 'me' : ''}"><span>${q.results[k].n}</span><i style="width:${v / max * 100}%"></i><em>${v}</em></div>`).join('')}</div>`}${q.note ? `<p class="note">${q.note}</p>` : ''}</div></section>`;
+    ${r.ties > (q.type === 'rate' ? 6 : 0) ? `<p>It was close, so it took ${r.ties} tie-breaker${r.ties > 1 ? 's' : ''} to settle it.</p>` : ''}<p id="saved" aria-live="polite"></p><div class="row" id="acts"></div></div>
+    <div class="more">${q.type === 'axis' ? grid(q, r) : q.type === 'tug' ? pairs(q, r) : `<h2>How close it was</h2><div class="bars">${r.rank.map(([k, v]) => `<div class="${r.k.includes(k) ? 'me' : ''}"><span>${q.results[k].n}</span><i style="width:${v / max * 100}%"></i><em>${v}</em></div>`).join('')}</div>`}${q.note ? `<p class="note">${q.note}</p>` : ''}</div></section>`;
   const acts = $('#acts'), said = $('#saved');
   const links = `<a class="btn" href="#labels">See my labels</a><button class="btn ghost" id="redo">Take it again</button>`;
   const saved = () => { said.textContent = S.user ? 'Saved to your profile.' : 'Saved on this device.'; acts.innerHTML = links + (S.user || !S.online ? '' : '<a class="btn ghost" href="#login">Make an account to keep it</a>'); redo(); };
   const redo = () => { $('#redo').onclick = () => { delete runs[q.id]; keep(); go(`play-${q.id}`); }; };
   if (same) saved();
   else if (old) {
-    said.textContent = `Your profile says ${old.label}. Which one do you want to keep?`;
-    acts.innerHTML = `<button class="btn" id="swap">Change to ${esc(r.label)}</button><button class="btn ghost" id="stay">Keep ${esc(old.label)}</button>`;
+    said.textContent = `Your profile says ${tidy(old.label)}. Which one do you want to keep?`;
+    acts.innerHTML = `<button class="btn" id="swap">Change to ${esc(r.label)}</button><button class="btn ghost" id="stay">Keep ${nice(old.label)}</button>`;
     $('#swap').onclick = () => store(said, () => S.setLabel(q.id, label), saved);
-    $('#stay').onclick = () => { said.textContent = `Okay, you’re still ${old.label}.`; acts.innerHTML = links; redo(); };
+    $('#stay').onclick = () => { said.textContent = `Okay, you’re still ${tidy(old.label)}.`; acts.innerHTML = links; redo(); };
   } else store(said, () => S.setLabel(q.id, label), saved);
+}
+function pairs(q, r) {
+  return `<h2>How hard each side pulled</h2><div class="pairs">${r.pairs.map(p => { const all = p.sx + p.sy || 1, x = Math.round(p.sx / all * 100); return `<div><span class="${p.sx > p.sy ? 'me' : ''}">${q.results[p.x].n}</span><i><b style="width:${x}%"></b></i><span class="${p.sy > p.sx ? 'me' : ''}">${q.results[p.y].n}</span></div>`; }).join('')}</div>`;
 }
 function grid(q, r) {
   const say = (v, a, b) => v > 0 ? `${v} towards ${a}` : v < 0 ? `${-v} towards ${b}` : 'right in the middle';
@@ -150,17 +171,17 @@ function grid(q, r) {
 }
 
 function labels() {
-  const have = ALL.filter(q => S.me.labels[q.id]), need = ALL.filter(q => !S.me.labels[q.id]);
-  view.innerHTML = `<section class="board"><div class="who"><h1><span class="tape">${esc(S.me.name || 'My labels')}</span></h1><p>${have.length} of ${ALL.length} labels collected</p><button class="btn ghost" id="rename">${S.me.name ? 'Change name' : 'Add your name'}</button></div><div id="nameBox"></div>
-    ${have.length ? `<div class="tags">${have.map((q, i) => `<div>${tag(q, S.me.labels[q.id], i)}<div class="under"><button data-edit="${q.id}">Edit</button>${q.results ? `<a href="#quiz-${q.id}">Quiz</a>` : ''}<button data-gone="${q.id}">Remove</button></div></div>`).join('')}</div>` : '<p class="empty">Nothing here yet. Take a quiz, or add one you already know.</p>'}
+  const have = QUIZZES.filter(q => S.me.labels[q.id]), need = QUIZZES.filter(q => !S.me.labels[q.id]);
+  view.innerHTML = `<section class="board"><div class="who"><h1><span class="tape">${nice(S.me.name || 'My labels')}</span></h1><p>${have.length} of ${QUIZZES.length} labels collected</p><button class="btn ghost" id="rename">${S.me.name ? 'Change name' : 'Add your name'}</button></div><div id="nameBox"></div>
+    ${have.length ? `<div class="tags">${have.map((q, i) => `<div>${tag(q, S.me.labels[q.id], i)}<div class="under"><button data-edit="${q.id}">Edit</button><a href="#quiz-${q.id}">Quiz</a><button data-gone="${q.id}">Remove</button></div></div>`).join('')}</div>` : '<p class="empty">Nothing here yet. Take a quiz, or add one you already know.</p>'}
     <div id="manual"></div>
-    ${need.length ? `<h2>Still to collect</h2><ul class="gaps">${need.map(q => `<li><b>${q.name}</b><span>${q.from}</span>${q.results ? `<a class="btn" href="#quiz-${q.id}">Take the quiz</a>` : ''}<button class="btn ghost" data-edit="${q.id}">I know mine</button></li>`).join('')}</ul>` : '<h2>You’ve got the full set!</h2>'}
+    ${need.length ? `<h2>Still to collect</h2><ul class="gaps">${need.map(q => `<li><b>${q.name}</b><span>${q.from}</span><a class="btn" href="#quiz-${q.id}">Take the quiz</a><button class="btn ghost" data-edit="${q.id}">I know mine</button></li>`).join('')}</ul>` : '<h2>You’ve got the full set!</h2>'}
     ${S.user ? `<h2>Account</h2><p>Logged in as ${esc(S.user.email)}</p><div class="row"><button class="btn ghost" id="out">Log out</button><button class="btn ghost" id="del">Delete account</button></div><div id="delBox"></div>` : S.online ? '<p class="push">These are only saved on this device. <a href="#login">Make an account</a> to keep them.</p>' : ''}</section>`;
   view.querySelectorAll('[data-edit]').forEach(b => { b.onclick = () => manual(byId(b.dataset.edit), $('#manual')); });
   view.querySelectorAll('[data-gone]').forEach(b => { b.onclick = () => { if (b.dataset.sure) store($('.who p'), () => S.removeLabel(b.dataset.gone), labels); else { b.dataset.sure = 1; b.textContent = 'Really remove?'; } }; });
   $('#rename').onclick = () => {
-    $('#nameBox').innerHTML = `<form class="form"><label for="nm">Name on your profile</label><input id="nm" maxlength="24" required value="${esc(S.me.name)}"><button class="btn">Save name</button><p class="err" aria-live="polite"></p></form>`;
-    $('#nm').focus(); $('#nameBox form').onsubmit = e => { e.preventDefault(); store($('#nameBox .err'), () => S.setName($('#nm').value.trim()), labels); };
+    $('#nameBox').innerHTML = `<form class="form"><label for="nm">Name on your profile</label><input id="nm" maxlength="24" required value="${nice(S.me.name)}"><button class="btn">Save name</button><p class="err" aria-live="polite"></p></form>`;
+    autoTidy($('#nm')); $('#nm').focus(); $('#nameBox form').onsubmit = e => { e.preventDefault(); store($('#nameBox .err'), () => S.setName(tidy($('#nm').value)), labels); };
   };
   if (S.user) {
     $('#out').onclick = () => S.logOut().then(() => go('home'));
@@ -181,10 +202,11 @@ function login(join = true) {
     <button class="btn">${join ? 'Make my account' : 'Log in'}</button><p class="err" aria-live="polite"></p></form>
     <p><button class="link" id="swap">${join ? 'I already have an account' : 'I need an account'}</button>${join ? '' : ' <button class="link" id="forgot">I forgot my password</button>'}</p></section>`;
   const err = $('.err');
+  if (join) autoTidy($('#nm'));
   $('#swap').onclick = () => login(!join);
   $('form').onsubmit = async e => {
     e.preventDefault(); const b = $('form .btn'); b.disabled = true; err.textContent = '';
-    try { if (join) await S.signUp($('#nm').value.trim(), $('#em').value.trim(), $('#pw').value); else await S.logIn($('#em').value.trim(), $('#pw').value); if (join) go('labels'); } catch (x) { console.error(x); err.textContent = S.explain(x); b.disabled = false; }
+    try { if (join) await S.signUp(tidy($('#nm').value), $('#em').value.trim(), $('#pw').value); else await S.logIn($('#em').value.trim(), $('#pw').value); if (join) go('labels'); } catch (x) { console.error(x); err.textContent = S.explain(x); b.disabled = false; }
   };
   $('#forgot')?.addEventListener('click', async () => {
     if (!$('#em').value.trim()) { err.textContent = 'Type your email above first.'; return; }
@@ -194,7 +216,7 @@ function login(join = true) {
 
 /* ---------- getting around ---------- */
 
-function nav() { $('#who').textContent = S.user ? (S.me.name || 'My profile') : S.online ? 'Log in' : ''; $('#who').hidden = !S.user && !S.online; $('#who').href = S.user ? '#labels' : '#login'; }
+function nav() { $('#who').textContent = S.user ? tidy(S.me.name || 'My profile') : S.online ? 'Log in' : ''; $('#who').hidden = !S.user && !S.online; $('#who').href = S.user ? '#labels' : '#login'; }
 
 function route() {
   const h = location.hash.slice(1), [page, id] = h.split('-'), q = QUIZZES.find(x => x.id === id);

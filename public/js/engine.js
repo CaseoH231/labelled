@@ -1,75 +1,129 @@
 // Scoring only. Nothing in here touches the page, so it is easy to test.
-// A "run" is { a: answers, i: position, f: final pick, d: duel winners }.
+// A "run" is { a: answers, t: tie-breaker picks, i: how many steps are done }.
+import { TIES, EDGE } from './ties.js';
 
-export const newRun = () => ({ a: [], i: 0, f: null, d: [] });
+export const newRun = () => ({ a: [], t: [], i: 0 });
+const WIN = 3;                    // you need to be this far ahead to skip the tie-breakers
+const keysOf = o => o[1].split(' ');
+const groups = q => q.groups || [Object.keys(q.results)];
 
-const ROUNDS = [[0, 3, 1, 2], [2, 0, 3, 1], [1, 0, 2, 3]];   // each finalist plays once a round
+export const enneaItems = q => q.order.flatMap((row, n) => row.map(t => ({ t: String(t), s: q.items[t][n] })));
+export const count = q => q.type === 'rate' ? 36 : q.questions.length;
 
-export function items(q) {                                   // the 36 Enneagram statements in order
-  return q.order.flatMap((row, n) => row.map(t => ({ t: String(t), s: q.items[t][n] })));
-}
+/* ---------- points from the main questions ---------- */
 
-export function scores(q, run) {
+export function base(q, run) {
   const s = Object.fromEntries(Object.keys(q.results).map(k => [k, 0]));
-  if (q.type === 'pick') {
-    q.questions.forEach((x, n) => run.a[n] != null && x[run.a[n] + 1][1].split(' ').forEach(k => s[k]++));
-    if (run.f) s[run.f] += 2;                                // the final question is worth double
-  }
-  if (q.type === 'rate') {
-    items(q).forEach((x, n) => { s[x.t] += run.a[n] || 0; });
-    run.d.forEach(k => { s[k] += 2; });
-  }
+  if (q.type === 'pick') q.questions.forEach((x, n) => { if (!x.s && run.a[n] != null) keysOf(x[run.a[n] + 1]).forEach(k => s[k]++); });
+  if (q.type === 'tug') q.questions.forEach((x, n) => { const v = run.a[n] || 0; if (v) s[(v < 0 ? x.l : x.r)[0]] += Math.abs(v); });
+  if (q.type === 'rate') enneaItems(q).forEach((x, n) => { s[x.t] += run.a[n] || 0; });
   return s;
 }
 
-const order = (s, first) => Object.keys(s).sort((x, y) => s[y] - s[x] || (y === first) - (x === first));
+const order = (s, keys, last) => [...keys].sort((x, y) => s[y] - s[x] || (y === last) - (x === last));
 
-// Everyone level with fourth place gets into the final, so nobody is cut by list order.
-export function finalists(q, run) {
-  const s = scores(q, { ...run, f: null }), r = order(s), line = Math.max(1, s[r[Math.min(3, r.length - 1)]]);
-  const inFinal = r.filter(k => s[k] >= line);
-  if (inFinal.length <= 6) return inFinal.sort();
-  const top = r.filter(k => s[k] > line);
-  return (top.length >= 2 ? top : inFinal).sort();
+// Who is still in it: everyone within two points, or fewer if that is a crowd. Nobody level with the top is ever dropped.
+function close(s, r) {
+  for (const gap of [2, 1, 0]) { const c = r.filter(k => s[k] >= s[r[0]] - gap); if (c.length >= 2 && c.length <= 6) return c.sort(); }
+  const c = r.filter(k => s[k] >= s[r[0]] - 1); return (c.length >= 2 ? c : r.slice(0, 2)).sort();
 }
 
-export function enneaFour(q, run) {
-  const s = scores(q, { ...run, d: [] }), list = items(q);
-  const strong = k => list.filter((x, n) => x.t === k && run.a[n] === 4).length;
-  return Object.keys(s).sort((x, y) => s[y] - s[x] || strong(y) - strong(x)).slice(0, 4);
-}
-export function duelPair(four, k) {
-  const r = ROUNDS[k >> 1], o = (k % 2) * 2;
-  return [four[r[o]], four[r[o + 1]]];
+/* ---------- tie-breakers ---------- */
+// Plays back the picks made so far. Returns the scores, plus `ask` if another tie-breaker is needed.
+
+const ROUNDS = [[0, 3, 1, 2], [2, 0, 3, 1], [1, 0, 2, 3]];   // Enneagram finals: each of the top four plays once a round
+
+function playBack(q, run, picks) {
+  const s = base(q, run), left = [...picks], last = {}, stalled = {};
+  if (q.type === 'rate') {
+    const list = enneaItems(q), strong = k => list.filter((x, n) => x.t === k && run.a[n] === 4).length;
+    const four = Object.keys(s).sort((x, y) => s[y] - s[x] || strong(y) - strong(x)).slice(0, 4);
+    for (let k = 0; k < 6; k++) {
+      const r = ROUNDS[k >> 1], o = (k % 2) * 2, keys = [four[r[o]], four[r[o + 1]]];
+      if (!left.length) return { s, last, stalled, ask: { text: q.ask[k >> 1], keys, opts: keys.map(x => q.duel[x][k >> 1]) } };
+      last[0] = left.shift(); s[last[0]] += 2;
+    }
+  }
+  const T = TIES[q.id];
+  for (const [g, keys] of groups(q).entries()) {
+    for (let n = 0; ; n++) {
+      const r = order(s, keys, last[g]), gap = s[r[0]] - s[r[1]];
+      if (gap >= WIN) break;
+      if (n >= T.ask.length) {
+        if (q.stall && gap <= 1) {
+          const stuck = r.filter(k => s[k] >= s[r[0]] - 1);
+          if (q.choice) {
+            if (!left.length) return { s, last, stalled, ask: { text: q.choice, keys: [...stuck, '_'], opts: [...stuck.map(k => q.results[k].n), 'Leave me as a hatstall'] } };
+            const c = left.shift();
+            if (c !== '_') { s[c] += WIN; last[g] = c; break; }
+          }
+          stalled[g] = stuck;
+        }
+        break;
+      }
+      const c = close(s, r);
+      if (!left.length) return { s, last, stalled, ask: { text: T.ask[n], keys: c, opts: c.map(k => T.lines[k][n]) } };
+      last[g] = left.shift(); s[last[g]] += 2;
+    }
+  }
+  return { s, last, stalled };
 }
 
-export function length(q) {
-  if (q.type === 'rate') return 36 + 6;
-  return q.questions.length + (q.final ? 1 : 0);
+/* ---------- alignment ---------- */
+
+function axes(q, run, picks) {
+  const v = { L: 0, G: 0 }, left = [...picks];
+  q.questions.forEach((x, n) => { if (run.a[n] != null) v[x[0]] += x[run.a[n] + 2][1]; });
+  for (const ax of ['L', 'G']) {
+    for (const x of EDGE[ax]) {                       // 4 and 6 are either side of the line
+      if (Math.abs(v[ax]) < 4 || Math.abs(v[ax]) > 6) break;
+      if (!left.length) return { v, ask: { text: x[0], keys: x.slice(1).map(o => o[1]), opts: x.slice(1).map(o => o[0]) } };
+      v[ax] += left.shift();
+    }
+  }
+  return { v };
+}
+
+/* ---------- used by the pages ---------- */
+
+const state = (q, run, picks) => q.type === 'axis' ? axes(q, run, picks) : playBack(q, run, picks);
+// The tie-breaker to show at a step, or null when the quiz is finished.
+export const tieAt = (q, run) => state(q, run, run.t.slice(0, run.i - count(q))).ask || null;
+export const finished = (q, run) => run.i >= count(q) && !tieAt(q, run);
+
+function slideTotal(q, run, as) { return q.questions.reduce((t, x, n) => t + (x.as === as ? run.a[n] || 0 : 0), 0); }
+function inches(v) {
+  const x = Math.round((9 + v * .625) * 4) / 4, w = Math.floor(x);
+  return `${w}${{ 0: '', .25: '¼', .5: '½', .75: '¾' }[x - w]}`;
 }
 
 export function result(q, run) {
+  const end = state(q, run, run.t);
   if (q.type === 'axis') {
-    const sum = ax => q.questions.reduce((t, x, n) => t + (x[0] === ax ? x[run.a[n] + 2][1] : 0), 0);
-    const law = sum('L'), good = sum('G');
+    const { L: law, G: good } = end.v;
     const k = (law >= 6 ? 'L' : law <= -6 ? 'C' : 'N') + (good >= 6 ? 'G' : good <= -6 ? 'E' : 'N');
-    return { k: [k], law, good, label: q.results[k].n, sub: '', rank: [] };
+    return { k: [k], law, good, label: q.results[k].n, sub: '', rank: [], ties: run.t.length };
   }
-  const s = scores(q, run);
-  const r = order(s, run.f), rank = r.map(k => [k, s[k]]);
+  const { s, last, stalled } = end, ranks = groups(q).map((keys, g) => order(s, keys, last[g]));
+  const rank = ranks[0].map(k => [k, s[k]]), top = ranks.map(r => r[0]), ties = run.t.length;
+  if (q.type === 'tug') {
+    const type = top.slice(0, 4).join(''), tail = top[4] === 'A' ? 'A' : 'T';
+    return { k: [type], label: `${type}-${tail}`, sub: '', d: q.types[type], ties, pairs: q.groups.map(([x, y]) => ({ x, y, sx: s[x], sy: s[y] })), rank: [] };
+  }
   if (q.type === 'rate') {
-    const a = r[0], n = +a, left = String(n === 1 ? 9 : n - 1), right = String(n === 9 ? 1 : n + 1);
-    const wing = r.indexOf(left) < r.indexOf(right) ? left : right;
-    const tri = [['8', '9', '1'], ['2', '3', '4'], ['5', '6', '7']].map(c => r.find(k => c.includes(k)))
-      .sort((x, y) => r.indexOf(x) - r.indexOf(y)).join('');
-    return { k: [a], wing, tri, rank, label: `Type ${a}, ${q.results[a].n}`, sub: `${a}w${wing}, tritype ${tri}` };
+    const r = ranks[0], a = r[0], n = +a, l = String(n === 1 ? 9 : n - 1), h = String(n === 9 ? 1 : n + 1);
+    const wing = r.indexOf(l) < r.indexOf(h) ? l : h;
+    const tri = [['8', '9', '1'], ['2', '3', '4'], ['5', '6', '7']].map(c => r.find(k => c.includes(k))).sort((x, y) => r.indexOf(x) - r.indexOf(y)).join('');
+    return { k: [a], wing, tri, rank, ties, label: `Type ${a}, ${q.results[a].n}`, sub: `${a}w${wing}, tritype ${tri}` };
   }
-  // Your final pick breaks a tie. Quizzes without a final question share it.
-  const k = q.final ? [r[0]] : r.filter(x => s[x] === s[r[0]]);
-  const even = q.id === 'faction' && (k.length > 2 || s[r[0]] <= 3);
-  return {
-    k, rank, even,
-    label: even ? 'Divergent' : k.map(x => q.results[x].n).join(' and '),
-    sub: even ? `leaning ${k.map(x => q.results[x].n).join(' and ')}` : ''
-  };
+  if (q.id === 'wand') {
+    const [w, c] = top;
+    return { k: [w], rank, ties, label: `${q.results[w].n}, ${q.results[c].n}`, d: `${q.results[w].d} ${q.results[c].d}`,
+      sub: `${inches(slideTotal(q, run, 'len'))} inches, ${q.bends[Math.round(slideTotal(q, run, 'bend') / 2)]}` };
+  }
+  if (stalled[0]) {
+    const names = stalled[0].map(k => q.results[k].n), list = names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(' and ');
+    return { k: stalled[0], even: true, rank, ties, label: q.stall.label, sub: `${list}`, d: q.stall.d };
+  }
+  return { k: [top[0]], rank, ties, label: q.results[top[0]].n, sub: '' };
 }

@@ -18,15 +18,22 @@ Button names in Firebase may have moved a little since this was written.
 ## Putting it online (Cloudflare)
 
 Push to GitHub, then in Cloudflare choose Workers & Pages > Create > import the repository.
-Leave the build command empty. `wrangler.jsonc` tells it to serve the `public` folder.
+Leave the build command empty and set the output folder to `public`. The live site runs on Cloudflare Pages.
 
 ## Files
 
-- `public/js/quizzes.js`: every question, result, colour and font
-- `public/js/engine.js`: scoring
-- `public/js/play.js`: the ways to answer (fire, doors, cards, bowls, hold, slider)
+- `public/js/quizzes.js`: the first six quizzes, with their colours and fonts
+- `public/js/more.js`: Hogwarts house, Patronus, wand, district and MBTI
+- `public/js/ties.js`: tie-breaker lines for every result
+- `public/js/engine.js`: scoring and tie-breakers
+- `public/js/play.js`: the ways to answer (fire, doors, cards, hat, forest, train and so on)
+- `public/js/draw.js`: draws wands and Patronuses from their descriptions
+- `public/js/animals.js`, `icons.js`: shapes and icons
+- `public/js/text.js`: capital letters and neat fractions
 - `public/js/store.js`: accounts and saving
 - `public/js/app.js`: the pages
 - `public/js/config.js`: your Firebase settings
 - `public/css/style.css`: how it looks
 - `firestore.rules`: who can read and change what
+
+Icons and most animal shapes are from game-icons.net (CC BY 3.0), so keep the credit in the footer.

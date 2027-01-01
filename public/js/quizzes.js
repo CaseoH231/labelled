@@ -1,8 +1,13 @@
 // Every quiz and label category lives here. To add a quiz, copy one and change the words.
 // type "pick": each answer gives a point to one or more results.
 // type "axis": each answer moves you along law/chaos or good/evil.
+// type "tug": drag between two sides, one pair of letters at a time.
 // type "rate": slide statements from "No" to "So me", then tie-breakers.
-// mode: how you answer it (offer, hold, bowls, doors, deal, slide). See play.js.
+// mode: how you answer it (offer, hold, bowls, doors, deal, slide, hat, forest, boxes, train, tug). See play.js.
+// Hogwarts house, Patronus, wand, district and MBTI are in more.js. Tie-breakers are in ties.js.
+
+import { icon } from './icons.js';
+import { MORE } from './more.js';
 
 const svg = d => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
@@ -13,21 +18,21 @@ export const QUIZZES = [
   title: 'Who claims you at camp?',
   about: 'Every demigod has a godly parent, and that decides which cabin you sleep in. Answer by throwing your offering into the fire, and see who claims you.',
   how: 'Drag your answer into the fire, or just tap it.',
+  reveal: ['The fire roars up.', 'See who claims you'],
   results: {
-    Ze: { n: 'Zeus', e: '1', line: 'I end up in charge, whether I asked for it or not', d: 'You take the lead and expect a lot, mostly from yourself. People look to you when things go wrong.' },
-    Po: { n: 'Poseidon', e: '3', line: 'I’d drop everything for a friend, no questions asked', d: 'Loyal, restless and ruled by your heart. You’d pick your friends over the whole quest.' },
-    De: { n: 'Demeter', e: '4', line: 'I look after things, and I notice when they’re struggling', d: 'You grow things, feed people and keep everyone going. You’re gentle right up until somebody hurts what you care about.' },
-    Ar: { n: 'Ares', e: '5', line: 'I don’t back down, especially for my people', d: 'Brave, blunt and protective. You say it to their face, and you never leave anyone to fight alone.' },
-    At: { n: 'Athena', e: '6', line: 'I like having a plan, and a backup for the backup', d: 'You think first and win later. You love working things out, and being wrong really bugs you.' },
-    Ap: { n: 'Apollo', e: '7', line: 'I make things, and I like making people feel better', d: 'Warm, talented and a little dramatic. You brighten a room, and you care about getting good at your thing.' },
-    Am: { n: 'Artemis', e: '8', line: 'I like my freedom, and I choose my people carefully', d: 'Independent and hard to tame. You’d rather have a small loyal pack than a crowd.' },
-    He: { n: 'Hephaestus', e: '9', line: 'I’m happiest with a project in front of me', d: 'You build, fix and tinker. Things can feel easier than people, but the people you love get the best of you.' },
-    Af: { n: 'Aphrodite', e: '10', line: 'I can tell what people feel before they say it', d: 'You understand people, and that’s a real power. You care about beauty, love and being seen properly.' },
-    Hm: { n: 'Hermes', e: '11', line: 'There’s always a way around, and I’ll find it', d: 'Quick, funny and full of ideas. Rules are a puzzle to you, and everyone’s welcome at your table.' },
-    Di: { n: 'Dionysus', e: '12', line: 'I bring people together and let them be weird', d: 'You’re the one who makes it fun and lets people be themselves. There’s more going on underneath than you let on.' },
-    Ha: { n: 'Hades', e: '13', line: 'I feel a lot more than I show, and I don’t forget', d: 'Private, deep and loyal to a chosen few. You keep hurt to yourself, and you’d do anything for your people.' }
+    Ze: { n: 'Zeus', e: '1', d: 'You take the lead and expect a lot, mostly from yourself. People look to you when things go wrong.' },
+    Po: { n: 'Poseidon', e: '3', d: 'Loyal, restless and ruled by your heart. You’d pick your friends over the whole quest.' },
+    De: { n: 'Demeter', e: '4', d: 'You grow things, feed people and keep everyone going. You’re gentle right up until somebody hurts what you care about.' },
+    Ar: { n: 'Ares', e: '5', d: 'Brave, blunt and protective. You say it to their face, and you never leave anyone to fight alone.' },
+    At: { n: 'Athena', e: '6', d: 'You think first and win later. You love working things out, and being wrong really bugs you.' },
+    Ap: { n: 'Apollo', e: '7', d: 'Warm, talented and a little dramatic. You brighten a room, and you care about getting good at your thing.' },
+    Am: { n: 'Artemis', e: '8', d: 'Independent and hard to tame. You’d rather have a small loyal pack than a crowd.' },
+    He: { n: 'Hephaestus', e: '9', d: 'You build, fix and tinker. Things can feel easier than people, but the people you love get the best of you.' },
+    Af: { n: 'Aphrodite', e: '10', d: 'You understand people, and that’s a real power. You care about beauty, love and being seen properly.' },
+    Hm: { n: 'Hermes', e: '11', d: 'Quick, funny and full of ideas. Rules are a puzzle to you, and everyone’s welcome at your table.' },
+    Di: { n: 'Dionysus', e: '12', d: 'You’re the one who makes it fun and lets people be themselves. There’s more going on underneath than you let on.' },
+    Ha: { n: 'Hades', e: '13', d: 'Private, deep and loyal to a chosen few. You keep hurt to yourself, and you’d do anything for your people.' }
   },
-  final: 'The fire is nearly ready. Which one sounds most like you?',
   questions: [
     ['It’s your first day at camp. What do you do?', ['Act like I already belong here', 'Ze Ar Af'], ['Find a quiet spot and watch', 'Ha At Am'], ['Chat to whoever’s closest', 'Ap Hm Di'], ['See if anyone needs a hand', 'De He Po']],
     ['Which feels worst?', ['Being left out or forgotten', 'Ha He Di'], ['Not being able to protect someone', 'Po De Ar'], ['Being made to look stupid', 'At Ze Af'], ['Being stuck in one place', 'Hm Am Ap']],
@@ -40,7 +45,11 @@ export const QUIZZES = [
     ['There’s a party. Where are you?', ['Right in the middle', 'Ze Af Ap'], ['On the edge with one person I trust', 'Ha He At'], ['In charge of the food or the music', 'De Di Hm'], ['Outside, doing something better', 'Am Po Ar']],
     ['You’re really angry.', ['It all comes out at once', 'Po Ze Ar'], ['I go cold and quiet', 'Ha At Am'], ['I throw myself into a project', 'He De Ap'], ['I joke about it, then get even', 'Hm Di Af']],
     ['A god offers you a gift.', ['Something they made by hand', 'He De Ha'], ['A weapon with a story', 'Ar Am Po'], ['An ordinary object with a secret', 'Hm Ap At'], ['Something beautiful', 'Af Ze Di']],
-    ['Choose a power.', ['Command a piece of nature', 'Ze Po De'], ['Slip away without being seen', 'Ha Hm Am'], ['Change how people feel', 'Af Di Ap'], ['Win any fight or fix any problem', 'At He Ar']]
+    ['Choose a power.', ['Command a piece of nature', 'Ze Po De'], ['Slip away without being seen', 'Ha Hm Am'], ['Change how people feel', 'Af Di Ap'], ['Win any fight or fix any problem', 'At He Ar']],
+    ['Your friends are bored.', ['Turn it into a competition', 'Ze Ar Ap'], ['Suggest something we probably shouldn’t do', 'Hm Di Po'], ['Make some food', 'De He Af'], ['Enjoy the quiet', 'Ha At Am']],
+    ['You’ve got a really hard decision to make.', ['Trust my gut', 'Po Ar Di'], ['List the good and the bad', 'At He Ze'], ['Ask someone I love', 'Af De Ap'], ['Go off alone until I know', 'Ha Am Hm']],
+    ['Someone new joins your group.', ['Show them around', 'De Ap Hm'], ['Watch until I know I can trust them', 'Ha At Ar'], ['Make them laugh', 'Di Af Po'], ['See what they can do', 'Ze Am He']],
+    ['What’s on the shelf by your bunk?', ['Things I’ve won', 'Ze Ar Ap'], ['Things I found outside', 'Po De Am'], ['Half-finished projects', 'He At Hm'], ['Old letters and photos', 'Ha Af Di']]
   ]
 },
 {
@@ -49,6 +58,7 @@ export const QUIZZES = [
   title: 'What’s driving you?',
   about: 'The Enneagram sorts people into nine types by why they do things, not what they do. You’ll get your type, your wing (the neighbour you lean towards) and your tritype.',
   how: 'Slide the bead to how much each one is like you. The symbol fills in as you go.',
+  reveal: ['The symbol is complete.', 'Find out your type'],
   note: 'The Enneagram is a fun way to think about yourself, but it doesn’t have strong science behind it. If another type fits better, trust that over the score.',
   results: {
     1: { n: 'Reformer', e: '1', d: 'You have a strong sense of how things should be, and you hold yourself to it hardest of all.', wing: 'a careful streak and high standards' },
@@ -93,6 +103,7 @@ export const QUIZZES = [
   title: 'Where do you stand?',
   about: 'Two questions decide your alignment: do you care more about order or freedom, and do you look after others or yourself? Your answers place you on the nine-square chart.',
   how: 'Fate deals you three cards each turn. Pick the one you’d really play.',
+  reveal: ['The last card is face down.', 'Turn it over'],
   results: {
     LG: { n: 'Lawful good', e: 'LG', d: 'You do the right thing, the right way, and keep your word even when it costs you.' },
     NG: { n: 'Neutral good', e: 'NG', d: 'You help because people need it. Rules are fine until they get in the way of kindness.' },
@@ -129,21 +140,21 @@ export const QUIZZES = [
   title: 'What class are you?',
   about: 'Forget what you like to play. This is the class you’d be if you walked into the dungeon as yourself. All 12 of the classic classes are in here.',
   how: 'Every answer is a door. Open the one you’d go through.',
+  reveal: ['The dungeon goes quiet.', 'Claim your class'],
   results: {
-    Bb: { n: 'Barbarian', e: 'B', line: 'I feel everything at full volume, and I’d put myself between danger and my friends', d: 'Big feelings, big heart, and first in line when your people need someone in front.' },
-    Bd: { n: 'Bard', e: 'B', line: 'I bring people together, and I know how to change the mood of a room', d: 'You connect people. Your power is charm, creativity and good timing.' },
-    Cl: { n: 'Cleric', e: 'C', line: 'I’m the one who patches people up and keeps them going', d: 'You hold the group together. You look after people, and you’re tougher than they expect.' },
-    Dr: { n: 'Druid', e: 'D', line: 'I feel most like myself around living things, and I look after what’s mine', d: 'Gentle until something you care about is threatened. You’re grounded, private and close to nature.' },
-    Fi: { n: 'Fighter', e: 'F', line: 'I show up, do the work and get good at it through practice', d: 'Reliable and skilled. You don’t need a fancy power, because you put the hours in.' },
-    Mo: { n: 'Monk', e: 'M', line: 'I quietly work on myself until I’ve got it right', d: 'Calm outside, disciplined inside. You’d rather master something than show off about it.' },
-    Pa: { n: 'Paladin', e: 'P', line: 'When I give someone my word, I mean it completely', d: 'Loyal to the end. Your promises are where your strength comes from.' },
-    Ra: { n: 'Ranger', e: 'R', line: 'I like my own space, but I’d track down anyone who hurt my people', d: 'Quiet, watchful and independent, with fierce loyalty to a chosen few.' },
-    Ro: { n: 'Rogue', e: 'R', line: 'I find the clever way around, and I don’t always tell people how', d: 'Sharp, resourceful and hard to catch out. You see the shortcut before anyone else.' },
-    So: { n: 'Sorcerer', e: 'S', line: 'There’s a lot going on inside me, and it comes out when I least expect it', d: 'Raw, natural talent and strong emotions. You run on instinct.' },
-    Wa: { n: 'Warlock', e: 'W', line: 'I have a dark side I’m fond of, and I’d make a risky deal for the right reason', d: 'Mysterious, intense and drawn to things other people find strange.' },
-    Wi: { n: 'Wizard', e: 'W', line: 'I want to understand how everything works', d: 'Curious and prepared. You win by knowing more than everyone else.' }
+    Bb: { n: 'Barbarian', e: icon('Barbarian'), d: 'Big feelings, big heart, and first in line when your people need someone in front.' },
+    Bd: { n: 'Bard', e: icon('Bard'), d: 'You connect people. Your power is charm, creativity and good timing.' },
+    Cl: { n: 'Cleric', e: icon('Cleric'), d: 'You hold the group together. You look after people, and you’re tougher than they expect.' },
+    Dr: { n: 'Druid', e: icon('Druid'), d: 'Gentle until something you care about is threatened. You’re grounded, private and close to nature.' },
+    Fi: { n: 'Fighter', e: icon('Fighter'), d: 'Reliable and skilled. You don’t need a fancy power, because you put the hours in.' },
+    Mo: { n: 'Monk', e: icon('Monk'), d: 'Calm outside, disciplined inside. You’d rather master something than show off about it.' },
+    Pa: { n: 'Paladin', e: icon('Paladin'), d: 'Loyal to the end. Your promises are where your strength comes from.' },
+    Ra: { n: 'Ranger', e: icon('Ranger'), d: 'Quiet, watchful and independent, with fierce loyalty to a chosen few.' },
+    Ro: { n: 'Rogue', e: icon('Rogue'), d: 'Sharp, resourceful and hard to catch out. You see the shortcut before anyone else.' },
+    So: { n: 'Sorcerer', e: icon('Sorcerer'), d: 'Raw, natural talent and strong emotions. You run on instinct.' },
+    Wa: { n: 'Warlock', e: icon('Warlock'), d: 'Mysterious, intense and drawn to things other people find strange.' },
+    Wi: { n: 'Wizard', e: icon('Wizard'), d: 'Curious and prepared. You win by knowing more than everyone else.' }
   },
-  final: 'The last room. Which one sounds most like you?',
   questions: [
     ['Trouble starts. Your first move?', ['Get in front of everyone', 'Bb Fi Pa'], ['Check who needs help', 'Cl Dr Bd'], ['Get out of sight and wait for my moment', 'Ro Ra Mo'], ['Do something big and hope it works', 'So Wa Wi']],
     ['Where would your power come from?', ['Years of practice', 'Fi Mo Wi'], ['Something I was born with', 'So Bb Bd'], ['A promise or a belief', 'Pa Cl Wa'], ['Knowing how to survive', 'Ra Dr Ro']],
@@ -156,7 +167,11 @@ export const QUIZZES = [
     ['Pick a companion.', ['One big loyal dog', 'Fi Ra Pa'], ['A strange creature nobody else wanted', 'Wa Dr So'], ['Something smart that does its own thing', 'Wi Ro Mo'], ['A whole pile of cuddly ones', 'Cl Bd Bb']],
     ['How do you learn best?', ['On my own until I’m good', 'Mo Wi Ra'], ['Have a go and see what happens', 'Bb So Ro'], ['One person showing me properly', 'Fi Wa Dr'], ['Doing it alongside other people', 'Bd Cl Pa']],
     ['You’re offered huge power, with a catch.', ['Take it and worry later', 'Wa So Bb'], ['Read the fine print, then find the loophole', 'Wi Ro Bd'], ['No thanks, I’d rather earn it', 'Mo Fi Ra'], ['Only if I can use it to help people', 'Pa Cl Dr']],
-    ['What do people get wrong about you?', ['They think I’m fine when I’m not', 'Bd Cl Bb'], ['They think I’m cold when I’m just awkward', 'Ra Wa Wi'], ['They think I’m soft, but I’m tougher than I look', 'Dr Mo So'], ['They think I’m serious, but I’m actually funny', 'Fi Pa Ro']]
+    ['What do people get wrong about you?', ['They think I’m fine when I’m not', 'Bd Cl Bb'], ['They think I’m cold when I’m just awkward', 'Ra Wa Wi'], ['They think I’m soft, but I’m tougher than I look', 'Dr Mo So'], ['They think I’m serious, but I’m actually funny', 'Fi Pa Ro']],
+    ['You stop and make camp.', ['Take the first watch', 'Fi Ra Mo'], ['Tell a story by the fire', 'Bd Bb So'], ['Cook, and check everyone’s okay', 'Cl Dr Pa'], ['Count the loot and read the strange book', 'Wi Ro Wa']],
+    ['Someone is lying to you.', ['Call them out', 'Pa Bb Fi'], ['Let them keep talking', 'Ro Wi Wa'], ['Give them one more chance', 'Cl Dr Bd'], ['Say nothing and remember it', 'Mo Ra So']],
+    ['What’s in your bag?', ['Snacks for everybody', 'Cl Bb Bd'], ['One really good tool', 'Fi Mo Pa'], ['Something I shouldn’t have', 'Ro So Wa'], ['Notes, maps and odd things I found', 'Wi Dr Ra']],
+    ['The boss is awake and furious.', ['Hold it off while the others run', 'Pa Fi Cl'], ['Look for its weak spot', 'Wi Ro Ra'], ['Try talking to it', 'Bd Dr Wa'], ['Let everything out at once', 'So Bb Mo']]
   ]
 },
 {
@@ -165,11 +180,12 @@ export const QUIZZES = [
   title: 'Which nation is yours?',
   about: 'Four nations, four elements, and four very different ways of getting through life. Bending takes focus, so you have to hold on to an answer to choose it.',
   how: 'Press and hold an answer until it fills up.',
+  reveal: ['The elements have settled.', 'Find your nation'],
   results: {
-    W: { n: 'Water', e: svg('<path d="M24 5c8 11 13 17 13 24a13 13 0 0 1-26 0c0-7 5-13 13-24z"/><path d="M18 31a7 7 0 0 0 6 6"/>'), line: 'I feel things deeply and hold on tight to my people', d: 'You feel deeply, adapt to what life throws at you and hold on tight to your people.' },
-    E: { n: 'Earth', e: svg('<path d="M4 40 18 14l8 14 5-8 13 20z"/><path d="m14 21 4 4 4-4"/>'), line: 'I’m steady, and I don’t get pushed around', d: 'You’re steady, stubborn and hard to push over. People can build on you.' },
-    F: { n: 'Fire', e: svg('<path d="M25 4c2 9 12 13 12 25a13 13 0 0 1-26 0c0-6 4-9 6-14 3 3 4 5 4 8 4-5 5-11 4-19z"/>'), line: 'I want to be great at what I do', d: 'You’ve got drive, heat and a need to be great at what you do.' },
-    A: { n: 'Air', e: svg('<path d="M5 18h24a6 6 0 1 0-6-6"/><path d="M5 26h33a6 6 0 1 1-6 6"/><path d="M5 34h15a5 5 0 1 1-5 5"/>'), line: 'I’d rather be free than right', d: 'You value freedom and peace, and you’d rather float past a fight than win one.' }
+    W: { n: 'Water', e: svg('<path d="M24 5c8 11 13 17 13 24a13 13 0 0 1-26 0c0-7 5-13 13-24z"/><path d="M18 31a7 7 0 0 0 6 6"/>'), d: 'You feel deeply, adapt to what life throws at you and hold on tight to your people.' },
+    E: { n: 'Earth', e: svg('<path d="M4 40 18 14l8 14 5-8 13 20z"/><path d="m14 21 4 4 4-4"/>'), d: 'You’re steady, stubborn and hard to push over. People can build on you.' },
+    F: { n: 'Fire', e: svg('<path d="M25 4c2 9 12 13 12 25a13 13 0 0 1-26 0c0-6 4-9 6-14 3 3 4 5 4 8 4-5 5-11 4-19z"/>'), d: 'You’ve got drive, heat and a need to be great at what you do.' },
+    A: { n: 'Air', e: svg('<path d="M5 18h24a6 6 0 1 0-6-6"/><path d="M5 26h33a6 6 0 1 1-6 6"/><path d="M5 34h15a5 5 0 1 1-5 5"/>'), d: 'You value freedom and peace, and you’d rather float past a fight than win one.' }
   },
   questions: [
     ['Something really hurts your feelings. You...', ['Feel all of it, and it sticks around', 'W'], ['Push through and don’t show it', 'E'], ['Get angry first and sad later', 'F'], ['Let it go, or get some distance', 'A']],
@@ -183,7 +199,11 @@ export const QUIZZES = [
     ['How do you pick up a new skill?', ['Go by feel and adjust', 'W'], ['Push hard until I’m the best', 'F'], ['Repeat the basics until they’re solid', 'E'], ['Play around with it', 'A']],
     ['Your perfect evening?', ['Good food at home', 'E'], ['Something nobody planned', 'A'], ['A game I’ve got a real shot at winning', 'F'], ['A few close friends and a good talk', 'W']],
     ['Which is worst?', ['Being weak', 'F'], ['Losing someone close', 'W'], ['Something I relied on falling apart', 'E'], ['Being tied down', 'A']],
-    ['Someone says you can’t do something.', ['I shrug, who cares', 'A'], ['Well, now I have to', 'F'], ['It stings, but I find another way around', 'W'], ['I keep going exactly as I was', 'E']]
+    ['Someone says you can’t do something.', ['I shrug, who cares', 'A'], ['Well, now I have to', 'F'], ['It stings, but I find another way around', 'W'], ['I keep going exactly as I was', 'E']],
+    ['You’re stuck on a problem.', ['Keep at it until it gives', 'E'], ['Talk it over with someone I love', 'W'], ['Go for a walk and let it come to me', 'A'], ['Attack it from a new angle', 'F']],
+    ['Someone has something you really want.', ['Work harder until I’ve got it too', 'F'], ['Good for them', 'A'], ['Remind myself what I’ve already got', 'E'], ['Feel it, and say nothing', 'W']],
+    ['You’re in charge for the day.', ['Make sure everyone’s looked after', 'W'], ['Let people find their own way', 'A'], ['Aim high and push for it', 'F'], ['Pick a plan and stick to it', 'E']],
+    ['A friend breaks your trust.', ['Once it’s gone, it’s gone', 'E'], ['Tell them exactly what I think', 'F'], ['It takes me ages to heal', 'W'], ['I forgive them, but I drift away', 'A']]
   ]
 },
 {
@@ -192,13 +212,15 @@ export const QUIZZES = [
   title: 'Where do you belong?',
   about: 'Each faction is built around the one thing it thinks the world needs most. If you land almost evenly between a few of them, there’s a word for that: Divergent.',
   how: 'Drag the stone into a bowl, or tap the bowl you want.',
+  reveal: ['The bowls are still.', 'Find out where you belong'],
   results: {
-    Ab: { n: 'Abnegation', e: svg('<path d="M24 40S7 30 7 18a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 12-17 22-17 22z"/>'), line: 'I put other people first', d: 'You put other people first without making a fuss about it.' },
-    Am: { n: 'Amity', e: svg('<circle cx="24" cy="24" r="8"/><path d="M24 5v5M24 38v5M5 24h5M38 24h5M11 11l3 3M34 34l3 3M37 11l-3 3M14 34l-3 3"/>'), line: 'I keep things kind and peaceful', d: 'You bring warmth, food and peace, and you’d rather fix things kindly than fight.' },
-    Ca: { n: 'Candor', e: svg('<path d="M7 9h34v23H24l-9 8v-8H7z"/><path d="M15 18h18M15 24h11"/>'), line: 'I say what’s true', d: 'You say what’s true and want the same back.' },
-    Da: { n: 'Dauntless', e: svg('<path d="M28 4 11 27h11l-3 17 18-24H26z"/>'), line: 'I do it even when I’m scared', d: 'You’d rather be scared and do it anyway.' },
-    Er: { n: 'Erudite', e: svg('<path d="M17 35c0-6-7-8-7-17a14 14 0 0 1 28 0c0 9-7 11-7 17z"/><path d="M18 42h12"/>'), line: 'I want to understand everything', d: 'You want to understand how things work, and you respect people who think.' }
+    Ab: { n: 'Abnegation', e: svg('<path d="M24 40S7 30 7 18a9 9 0 0 1 17-4 9 9 0 0 1 17 4c0 12-17 22-17 22z"/>'), d: 'You put other people first without making a fuss about it.' },
+    Am: { n: 'Amity', e: svg('<circle cx="24" cy="24" r="8"/><path d="M24 5v5M24 38v5M5 24h5M38 24h5M11 11l3 3M34 34l3 3M37 11l-3 3M14 34l-3 3"/>'), d: 'You bring warmth, food and peace, and you’d rather fix things kindly than fight.' },
+    Ca: { n: 'Candor', e: svg('<path d="M7 9h34v23H24l-9 8v-8H7z"/><path d="M15 18h18M15 24h11"/>'), d: 'You say what’s true and want the same back.' },
+    Da: { n: 'Dauntless', e: svg('<path d="M28 4 11 27h11l-3 17 18-24H26z"/>'), d: 'You’d rather be scared and do it anyway.' },
+    Er: { n: 'Erudite', e: svg('<path d="M17 35c0-6-7-8-7-17a14 14 0 0 1 28 0c0 9-7 11-7 17z"/><path d="M18 42h12"/>'), d: 'You want to understand how things work, and you respect people who think.' }
   },
+  stall: { label: 'Divergent', d: 'You don’t fit in just one faction, even after a row of tie-breakers. That makes you Divergent, which is rare and a little bit dangerous.' },
   questions: [
     ['Your friend asks about their terrible new haircut.', ['Say whatever helps them feel okay', 'Ab'], ['Find one nice thing to say', 'Am'], ['Tell them the truth', 'Ca'], ['Dare them to go shorter', 'Da'], ['Explain what would suit them better', 'Er']],
     ['There’s one slice of cake left.', ['Work out who should get it', 'Er'], ['Say out loud that I want it', 'Ca'], ['Give it to someone else', 'Ab'], ['Split it so everyone gets some', 'Am'], ['Grab it before anyone moves', 'Da']],
@@ -209,21 +231,16 @@ export const QUIZZES = [
     ['In a group, you...', ['Make the plan', 'Er'], ['Keep everyone getting along', 'Am'], ['Do the jobs nobody wants', 'Ab'], ['Say what isn’t working', 'Ca'], ['Go first', 'Da']],
     ['You’ve upset someone. You...', ['Own up to it straight away', 'Ca'], ['Face them, even if it’s scary', 'Da'], ['Work out why it hurt them', 'Er'], ['Make it up to them, whatever it costs', 'Ab'], ['Smooth it over as soon as I can', 'Am']],
     ['Which would you most like to hear?', ['“Everyone feels at home with you”', 'Am'], ['“You always think of others”', 'Ab'], ['“You’re so clever”', 'Er'], ['“You’re so brave”', 'Da'], ['“You’re always real with me”', 'Ca']],
-    ['The world needs more...', ['Courage', 'Da'], ['Knowledge', 'Er'], ['Honesty', 'Ca'], ['Peace', 'Am'], ['Generosity', 'Ab']]
+    ['The world needs more...', ['Courage', 'Da'], ['Knowledge', 'Er'], ['Honesty', 'Ca'], ['Peace', 'Am'], ['Generosity', 'Ab']],
+    ['It’s your first day somewhere new.', ['Say what I think of it', 'Ca'], ['Help set things up', 'Ab'], ['Read up on how it all works', 'Er'], ['Go exploring', 'Da'], ['Find someone friendly', 'Am']],
+    ['A friend gives you a present you hate.', ['Ask why they picked it', 'Er'], ['Hug them and say thanks', 'Am'], ['Laugh and wear it anyway, as a dare', 'Da'], ['Admit it isn’t really me', 'Ca'], ['Use it every day so they’re happy', 'Ab']],
+    ['You’re stuck in a lift with strangers.', ['Start a conversation so nobody panics', 'Am'], ['Try to climb out', 'Da'], ['Give my jumper to whoever’s cold', 'Ab'], ['Work out how the lift works', 'Er'], ['Say that I’m freaking out', 'Ca']],
+    ['What’s your worst habit?', ['Being too blunt', 'Ca'], ['Thinking I know best', 'Er'], ['Forgetting about myself', 'Ab'], ['Avoiding arguments I need to have', 'Am'], ['Doing it first and thinking later', 'Da']],
+    ['You can change one thing about the world.', ['Everyone gets to try the thing they’re scared of', 'Da'], ['Nobody goes without', 'Ab'], ['Nobody fights', 'Am'], ['Nobody can lie', 'Ca'], ['Everyone can learn whatever they want', 'Er']]
   ]
 }
 ];
 
-// Label categories whose quizzes are still to be built. You can already add yours by hand.
-const MBTI = ['INTJ', 'INTP', 'ENTJ', 'ENTP', 'INFJ', 'INFP', 'ENFJ', 'ENFP', 'ISTJ', 'ISFJ', 'ESTJ', 'ESFJ', 'ISTP', 'ISFP', 'ESTP', 'ESFP'];
-const DISTRICTS = ['Luxury', 'Masonry', 'Technology', 'Fishing', 'Power', 'Transport', 'Lumber', 'Textiles', 'Grain', 'Livestock', 'Agriculture', 'Coal'];
-export const SOON = [
-  { id: 'house', name: 'Hogwarts house', from: 'Harry Potter', options: ['Gryffindor', 'Hufflepuff', 'Ravenclaw', 'Slytherin'], theme: { bg: '#3a2417', ink: '#ffe9c9', font: 'Almendra' } },
-  { id: 'patronus', name: 'Patronus', from: 'Harry Potter', hint: 'Ibizan hound', theme: { bg: '#dcebf5', ink: '#1b3550', font: 'Gloock' } },
-  { id: 'wand', name: 'Wand', from: 'Harry Potter', hint: 'Fir, phoenix feather, 10¾"', theme: { bg: '#8a5a33', ink: '#fff3e0', font: 'Cinzel' } },
-  { id: 'district', name: 'District', from: 'The Hunger Games', options: DISTRICTS.map((d, i) => `District ${i + 1}, ${d.toLowerCase()}`), theme: { bg: '#1d1d1b', ink: '#f4d58a', font: 'Chakra Petch' } },
-  { id: 'mbti', name: 'MBTI', from: 'Personality type', options: MBTI, theme: { bg: '#1e7f6d', ink: '#ffffff', font: 'Chakra Petch' } }
-];
-
-export const ALL = [...QUIZZES, ...SOON];
-export const byId = id => ALL.find(q => q.id === id);
+QUIZZES.unshift(...MORE.splice(0, 1));   // house goes first
+QUIZZES.push(...MORE);
+export const byId = id => QUIZZES.find(q => q.id === id);
