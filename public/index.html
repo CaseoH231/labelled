@@ -21,5 +21,16 @@
 <main id="view" tabindex="-1"></main>
 <footer>Made by a fan, for friends. Not connected to any of the books, games or shows. Icons from <a href="https://game-icons.net">game-icons.net</a>.</footer>
 <script type="module" src="js/app.js"></script>
+<script>
+// If the page is still empty after loading, the browser has mixed old and new files. Fetch fresh copies and reload once.
+addEventListener('load', () => setTimeout(async () => {
+  const view = document.getElementById('view'), tried = () => { try { return sessionStorage.fixed; } catch { return true; } };
+  if (view.childElementCount) { try { delete sessionStorage.fixed; } catch {} return; }
+  if (tried()) { view.textContent = 'The site didn\'t load properly. Press Ctrl+Shift+R, or close this tab and open it again.'; return; }
+  sessionStorage.fixed = 1;
+  await Promise.allSettled('animals app config draw engine icons more play quizzes store text ties'.split(' ').map(f => fetch(`js/${f}.js`, { cache: 'reload' })));
+  location.reload();
+}, 400));
+</script>
 </body>
 </html>
