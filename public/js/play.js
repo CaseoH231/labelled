@@ -1,6 +1,5 @@
 // The ways to answer a question. Each mode draws into `box` and calls pick(index).
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const wait = ms => new Promise(r => setTimeout(r, still() ? 0 : ms));
+import { wait } from './life.js';
 export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 // Lets you drag `el` onto one of `targets`. A plain tap still counts as a click.
@@ -172,29 +171,3 @@ const MODES = {
   }
 };
 export const ask = (mode, box, opts, pick, was) => { delete box.dataset.busy; MODES[mode](box, opts, pick, was); };
-
-// Slow drifting specks behind a quiz.
-let frame;
-export function dust(canvas, kind, color) {
-  cancelAnimationFrame(frame);
-  const g = canvas.getContext('2d');
-  const size = () => { canvas.width = innerWidth; canvas.height = innerHeight; };
-  size(); canvas.hidden = kind === 'none';
-  if (kind === 'none') return;
-  const rise = { embers: -.55, motes: -.1, petals: .35 }[kind];
-  const bits = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.4, p: Math.random() * 7 }));
-  const draw = t => {
-    if (canvas.width !== innerWidth || canvas.height !== innerHeight) size();
-    g.clearRect(0, 0, canvas.width, canvas.height); g.fillStyle = color;
-    for (const b of bits) {
-      const y = (((b.y + t * rise * b.r / 26000) % 1) + 1) % 1, x = b.x + Math.sin(t / 2600 + b.p) * .02;
-      g.globalAlpha = .25 + .35 * Math.abs(Math.sin(t / 1500 + b.p));
-      g.beginPath();
-      if (kind === 'petals') g.ellipse(x * canvas.width, y * canvas.height, b.r * 3, b.r * 1.4, t / 2400 + b.p, 0, 7);
-      else g.arc(x * canvas.width, y * canvas.height, b.r, 0, 7);
-      g.fill();
-    }
-    if (!still()) frame = requestAnimationFrame(draw);
-  };
-  draw(1000);
-}

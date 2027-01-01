@@ -8,7 +8,7 @@ if (!/^(localhost|127\.|192\.168\.)/.test(location.hostname) && location.protoco
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Labelled</title>
-<meta name="claude:search" content="A site of personality and sorting quizzes. People answer eleven themed, interactive quizzes, such as throwing offerings in a fire, following lights in a forest or a letter tug of war, and collect the results as labels on a profile page. Sage green with label-maker tape lettering and swing tags. Like a fandom sorting quiz collection.">
+<meta name="claude:search" content="A site of personality and sorting quizzes. People answer eleven themed, interactive quizzes, such as throwing offerings in a fire or following lights in a forest, and collect the results as tags that swing on a washing line. Illustrated night forest with fireflies, and five other colour looks to choose from. Like a fandom sorting quiz collection.">
 <meta name="description" content="Take a quiz, get a label, collect the whole set.">
 <meta name="theme-color" content="#cddbc6">
 <link rel="manifest" href="manifest.webmanifest">
@@ -20,8 +20,10 @@ if (!/^(localhost|127\.|192\.168\.)/.test(location.hostname) && location.protoco
 </head>
 <body>
 <a id="skip" href="#view">Skip to content</a>
-<canvas id="dust" hidden aria-hidden="true"></canvas>
-<header><a class="tape" href="#home">Labelled</a><nav><a href="#quizzes">Quizzes</a><a href="#labels">My labels</a><a id="who" href="#login" hidden></a></nav></header>
+<div id="backdrop" aria-hidden="true"></div>
+<canvas id="dust" aria-hidden="true"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+<header><a class="tape" href="#home">Labelled</a><nav><a href="#quizzes">Quizzes</a><a href="#labels">My labels</a><a id="who" href="#login" hidden></a><button id="lookBtn" aria-expanded="false" aria-controls="looks">Look</button></nav><div id="looks" hidden></div></header>
 <p id="notice" role="alert" hidden></p>
 <main id="view" tabindex="-1"></main>
 <footer>Made by a fan, for friends. Not connected to any of the books, games or shows. Icons from <a href="https://game-icons.net">game-icons.net</a>.</footer>

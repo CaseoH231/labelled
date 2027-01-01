@@ -1,9 +1,11 @@
 import { QUIZZES, byId } from './quizzes.js';
 import * as E from './engine.js';
 import * as S from './store.js';
-import { ask, dust, esc } from './play.js';
+import { ask, esc } from './play.js';
+import { scene } from './scenes.js';
+import * as Life from './life.js';
 import { tidy, autoTidy } from './text.js';
-import { artFor, animalIn } from './draw.js';
+import { artFor, animalIn, wandArt, patronusArt } from './draw.js';
 
 const nice = s => esc(tidy(s));
 const $ = s => document.querySelector(s), view = $('#view');
@@ -26,39 +28,83 @@ const markClass = (q, l) => `mark ${q.id === 'mbti' || (l.even && q.id !== 'fact
 
 /* ---------- pages ---------- */
 
-function tag(q, l, i = 0) {
-  return `<article class="tag" style="${look(q.theme)};--tilt:${[-1.4, .9, -.6, 1.5, -1][i % 5]}deg">
-    <p class="kind">${esc(q.name)}</p>${artFor(q.id, tidied(l)) || `<div class="${markClass(q, l)}">${emblem(q, l)}</div>`}
+function tag(q, l) {
+  return `<article class="tag" style="${look(q.theme)}"><p class="kind">${esc(q.name)}</p>${artFor(q.id, tidied(l)) || `<div class="${markClass(q, l)}">${emblem(q, l)}</div>`}
     <h3>${nice(l.label)}</h3>${l.sub ? `<p class="sub">${nice(l.sub)}</p>` : ''}</article>`;
+}
+const about = (q, l) => {
+  const R = q.results, k = l.k?.[0];
+  if (q.types) return q.types[l.label.slice(0, 4).toUpperCase()] || '';
+  if (l.even && q.stall) return q.stall.d;
+  return R[k]?.d || Object.values(R).find(x => l.label === x.n || (q.id === 'wand' && l.label.startsWith(x.n)))?.d || 'You added this one yourself.';
+};
+// A tag on a string. Tap to turn it over, drag to swing it.
+const hanger = (q, l, edit) => `<div class="hang"><div class="flip"><div class="side front">${tag(q, l)}<button class="over" aria-label="Turn over ${nice(l.label)}"></button></div>
+  <div class="side backside" inert><article class="tag" style="${look(q.theme)}"><button class="over" aria-label="Turn back"></button><h3>${nice(l.label)}</h3><p>${esc(about(q, l))}</p><div class="under">${edit ? `<button data-edit="${q.id}">Edit</button><a href="#quiz-${q.id}" data-portal="${q.theme.bg}">Quiz</a><button data-gone="${q.id}">Remove</button>` : `<a href="#quiz-${q.id}" data-portal="${q.theme.bg}">See the quiz</a>`}</div></article></div></div></div>`;
+const perRow = () => Math.max(2, Math.min(6, Math.floor(innerWidth / 205)));
+// Hangs tags along a sagging washing line.
+function line(tags, n) {
+  const y = i => { const t = (i + .5) / n; return Math.round(4 * 44 * t * (1 - t)); };
+  return `<div class="line" style="--n:${n}"><svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0Q50 40 100 0" vector-effect="non-scaling-stroke"/></svg>${tags.map((t, i) => `<div class="peg" style="--y:${y(i)}px;--i:${i}">${t}</div>`).join('')}</div>`;
+}
+const lines = (tags, n) => { let h = ''; for (let i = 0; i < tags.length; i += n) h += line(tags.slice(i, i + n), n); return h; };
+function liven() {
+  Life.hang(view.querySelectorAll('.hang')); Life.tilt(view.querySelectorAll('.poster'));
+  view.querySelectorAll('.over').forEach(b => { b.onclick = () => { const f = b.closest('.flip'), on = f.classList.toggle('turned'); f.querySelector('.front').inert = on; f.querySelector('.backside').inert = !on; Life.play('flip'); f.querySelector(on ? '.backside .over' : '.front .over').focus({ preventScroll: true }); }; });
 }
 
 function home() {
-  const done = S.me.labels, mine = QUIZZES.filter(q => done[q.id]).slice(0, 5);
-  const show = mine.length >= 3 ? mine.map(q => [q, done[q.id]]) : [
-    ['cabin', { k: ['Hm'], label: 'Hermes' }], ['nation', { k: ['E'], label: 'Earth' }], ['class', { k: ['Bd'], label: 'Bard' }], ['enneagram', { k: ['7'], label: 'Type 7, Enthusiast' }], ['alignment', { k: ['CG'], label: 'Chaotic good' }]
-  ].map(([id, l]) => [byId(id), l]);
-  view.innerHTML = `<section class="hero"><div><h1><span class="tape">What are</span><span class="tape red">you, then?</span></h1>
-    <p>Take a quiz, get a label, and collect the whole set on your profile. ${S.user ? '' : 'You can start without an account.'}</p>
-    <a class="btn" href="#quizzes">Pick a quiz</a> <a class="btn ghost" href="#labels">My labels</a></div>
-    <div class="pile" aria-label="${mine.length >= 3 ? 'Some of your labels' : 'Example labels'}">${show.map(([q, l], i) => tag(q, l, i)).join('')}</div></section>
+  const done = S.me.labels, mine = QUIZZES.filter(q => done[q.id]), n = innerWidth < 700 ? 3 : perRow();
+  const sample = [['house', { k: ['Ra'], label: 'Ravenclaw' }], ['patronus', { k: ['Fo'], label: 'Fox' }], ['cabin', { k: ['Hm'], label: 'Hermes' }], ['nation', { k: ['E'], label: 'Earth' }], ['wand', { label: 'Yew, dragon heartstring', sub: '12½ inches' }], ['class', { k: ['Bd'], label: 'Bard' }]].map(([id, l]) => [byId(id), l]);
+  const show = (mine.length >= 3 ? mine.map(q => [q, done[q.id]]) : sample).slice(0, n);
+  view.innerHTML = `<section class="stage" aria-label="Welcome">${line(show.map(([q, l]) => hanger(q, l)), show.length)}
+    <div class="hello"><h1 aria-label="What are you, then?"><span class="tape" id="t1">What are</span> <span class="tape pop" id="t2">you, then?</span></h1>
+    <p>Take a quiz, get a label, hang it on your line. ${S.user ? '' : 'You can start without an account.'}${mine.length >= 3 ? '' : ' The tags up there are examples.'}</p>
+    <div class="row"><button class="btn" id="lucky">Surprise me</button><a class="btn ghost" href="#quizzes">See the quizzes</a></div></div></section>
   <section id="all"><h2>Quizzes</h2><div class="posters">${QUIZZES.map(poster).join('')}</div></section>`;
+  liven();
+  if (!home.seen) { home.seen = true; const a = $('#t1'), b = $('#t2'); b.style.visibility = 'hidden'; Life.print(a, 'What are').then(() => { b.style.visibility = ''; return Life.print(b, 'you, then?'); }); }
+  $('#lucky').onclick = lucky;
+}
+// Lights run across the quizzes and slow down on one.
+async function lucky() {
+  const cards = [...view.querySelectorAll('.poster')], open = QUIZZES.filter(q => !S.me.labels[q.id]), from = open.length ? open : QUIZZES, pick = from[Math.floor(Math.random() * from.length)];
+  const end = QUIZZES.indexOf(pick), steps = cards.length + end;
+  $('#lucky').disabled = true; $('#all').scrollIntoView({ behavior: Life.still() ? 'auto' : 'smooth' }); await Life.wait(450);
+  for (let i = 0; i <= steps; i++) { if (!cards[0].isConnected) return; cards.forEach((c, n) => c.classList.toggle('lit', n === i % cards.length)); Life.play('tick'); await Life.wait(45 + 230 * (i / steps) ** 3); }
+  await Life.wait(350); const b = cards[end].getBoundingClientRect(); Life.portal(pick.theme.bg, b.left + b.width / 2, b.top + b.height / 2, () => go(`quiz-${pick.id}`));
 }
 const going = q => { const r = runs[q.id]; return r?.i && !E.finished(q, r); };
 function poster(q) {
   const l = S.me.labels[q.id], r = runs[q.id];
   const state = going(q) ? `Carry on from question ${r.i + 1}` : l ? `You got ${nice(l.label)}` : `${E.count(q)} questions, plus tie-breakers`;
-  return `<a class="poster" href="#quiz-${q.id}" style="${look(q.theme)}"><span>${q.from}</span><h3>${q.name}</h3><div class="mini">${Object.values(q.results).filter((x, i, a) => a.findIndex(y => y.e === x.e) === i).slice(0, 5).map(x => `<i>${x.e}</i>`).join('')}</div><b>${state}</b></a>`;
+  return `<a class="poster" href="#quiz-${q.id}" data-portal="${q.theme.bg}" style="${look(q.theme)}">${scene(q.id)}<span class="glare"></span><span class="from">${q.from}</span><h3>${q.name}</h3><div class="mini">${Object.values(q.results).filter((x, i, a) => a.findIndex(y => y.e === x.e) === i).slice(0, 5).map((x, i) => `<i style="--i:${i}">${x.e}</i>`).join('')}</div><b class="${l ? 'got' : ''}">${state}</b></a>`;
 }
 
 function intro(q) {
   const r = runs[q.id];
   if (r && !going(q)) { delete runs[q.id]; keep(); }          // finished last time, so start fresh
-  view.innerHTML = `<section class="intro"><p class="from">${q.from}</p><h1>${q.title}</h1><p>${q.about}</p><p><b>${q.how}</b></p><p>${E.count(q)} questions. If it’s close at the end, you’ll get tie-breakers until there’s a clear answer.</p>
-    <div class="row"><a class="btn" href="#play-${q.id}">${going(q) ? 'Carry on' : 'Start'}</a>${going(q) ? '<button class="btn ghost" id="fresh">Start over</button>' : ''}<button class="btn ghost" id="know">I know mine</button></div>
-    <div id="manual"></div>
-    <h2>What you could get</h2><ul class="could">${(q.types ? q.options.map(o => `<li>${o}</li>`) : Object.values(q.results).map(x => `<li>${q.id === 'wand' ? '' : `<i>${x.e}</i>`}${x.n}</li>`)).join('')}${q.stall ? `<li><i>◇</i>${q.stall.label}</li>` : ''}</ul></section>`;
+  view.innerHTML = `<section class="intro"><div class="words"><p class="from">${q.from}</p><h1>${q.title}</h1><p>${q.about}</p><p><b>${q.how}</b></p><p>${E.count(q)} questions. If it’s close at the end, you’ll get tie-breakers until there’s a clear answer.</p>
+    <div class="row"><a class="btn" href="#play-${q.id}">${going(q) ? 'Carry on' : 'Start'}</a>${going(q) ? '<button class="btn ghost" id="fresh">Start over</button>' : ''}<button class="btn ghost" id="know">I know mine</button></div></div>
+    <div class="show" aria-hidden="true">${showcase(q)}</div><div id="manual"></div><div class="rest">
+    <h2>What you could get</h2><ul class="could">${(q.types ? q.options.map(o => `<li>${o}</li>`) : Object.values(q.results).map(x => `<li>${q.id === 'wand' ? '' : `<i>${x.e}</i>`}${x.n}</li>`)).join('')}${q.stall ? `<li><i>◇</i>${q.stall.label}</li>` : ''}</ul></div></section>`;
+  parade(q);
   $('#fresh')?.addEventListener('click', () => { delete runs[q.id]; keep(); location.hash = `play-${q.id}`; });
   $('#know').onclick = () => manual(q, $('#manual'));
+}
+
+// Beside the title: your possible results going round in a ring, or wands and animals appearing one after another.
+function showcase(q) {
+  if (q.id === 'wand' || q.id === 'patronus') return '<div class="parade"></div>';
+  const all = q.types ? 'EISNTFJP'.split('') : Object.values(q.results).map(x => x.i || x.e);
+  return `<div class="ring" style="--n:${all.length}">${all.map((e, i) => `<i style="--i:${i}"><b>${e}</b></i>`).join('')}</div>`;
+}
+function parade(q) {
+  const box = view.querySelector('.parade'); if (!box) return;
+  const list = q.id === 'wand' ? ['Fir, phoenix, 11 inches', 'Ebony, dragon, 14 inches, unbending', 'Holly, unicorn, 9 inches, supple', 'Yew, phoenix, 13 inches', 'Cherry, dragon, 10 inches'] : Object.values(q.results).map(x => x.n);
+  let i = Math.floor(Math.random() * list.length);
+  const next = () => { if (!box.isConnected) return clearInterval(timer); box.innerHTML = q.id === 'wand' ? wandArt(list[i % list.length]) : patronusArt(list[i % list.length]); i++; };
+  const timer = setInterval(() => { if (!Life.still()) next(); }, 2600); next();
 }
 
 // Add a label by hand.
@@ -98,7 +144,7 @@ function play(q) {
   if (E.finished(q, run)) return go(`result-${q.id}`);
   view.innerHTML = `<section class="play m-${q.mode}"><div class="bar"><i></i></div><div class="top"><button class="btn ghost" id="back">Back</button><span id="count"></span><a class="btn ghost" href="#quiz-${q.id}">Leave</a></div>
     ${q.type === 'rate' ? '<svg id="sym" viewBox="-125 -125 250 250" aria-hidden="true"></svg>' : ''}<h1 id="ask" tabindex="-1" aria-live="polite"></h1><div id="box"></div></section>`;
-  const next = () => { run.i++; keep(); if (E.finished(q, run)) reveal(q); else draw(); };
+  const next = () => { run.i++; keep(); if (E.finished(q, run)) { run.fresh = true; keep(); reveal(q); } else draw(); };
   $('#back').onclick = () => { if (run.i) { run.i--; keep(); draw(); } };
   function draw() {
     const i = run.i, box = $('#box'), was = run.a[i];
@@ -135,7 +181,7 @@ function symbol(i, r) {
 function reveal(q) {
   view.innerHTML = `<section class="reveal"><h1 tabindex="-1">${q.reveal[0]}</h1><button id="seal"><span>${q.reveal[1]}</span></button></section>`;
   view.querySelector('h1').focus({ preventScroll: true }); scrollTo(0, 0);
-  $('#seal').onclick = e => { e.currentTarget.classList.add('broken'); setTimeout(() => go(`result-${q.id}`), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650); };
+  $('#seal').onclick = e => { const b = e.currentTarget.getBoundingClientRect(); Life.burst(b.left + b.width / 2, b.top + b.height / 2, 60, [q.theme.hot, q.theme.ink], 13); Life.play('thunk'); e.currentTarget.classList.add('broken'); setTimeout(() => go(`result-${q.id}`), Life.still() ? 0 : 650); };
 }
 
 function results(q) {
@@ -145,11 +191,12 @@ function results(q) {
   const label = { label: r.label, sub: r.sub, k: r.k, even: !!r.even };
   const text = r.d || q.results[r.k[0]].d;
   const max = r.rank[0]?.[1] || 1;
-  view.innerHTML = `<section class="result r-${q.id}"><div class="badge">${q.type === 'rate' ? `<svg viewBox="-125 -125 250 250" role="img" aria-label="Enneagram symbol with type ${r.k[0]} highlighted">${symbol(42, r.k[0])}</svg>` : artFor(q.id, r) || `<div class="${markClass(q, r)}">${emblem(q, r)}</div>`}</div>
-    <div><p class="from">${q.name}</p><h1 tabindex="-1">${esc(r.label)}</h1>${r.sub ? `<p class="sub">${nice(r.sub)}</p>` : ''}<p>${text}</p>
+  view.innerHTML = `<section class="result r-${q.id}"><div class="badge"><span class="rays"></span>${q.type === 'rate' ? `<svg viewBox="-125 -125 250 250" role="img" aria-label="Enneagram symbol with type ${r.k[0]} highlighted">${symbol(42, r.k[0])}</svg>` : artFor(q.id, r) || `<div class="${markClass(q, r)}">${emblem(q, r)}</div>`}</div>
+    <div><p class="from">${q.name}</p><h1 tabindex="-1"><span class="tape" id="won">${esc(r.label)}</span></h1>${r.sub ? `<p class="sub">${nice(r.sub)}</p>` : ''}<p>${text}</p>
     ${r.wing ? `<p>Your wing is ${r.wing}, the ${q.results[r.wing].n}, which adds ${q.results[r.wing].wing}. Your tritype is your top type from each group: gut (8, 9, 1), heart (2, 3, 4) and head (5, 6, 7).</p>` : ''}
     ${r.ties > (q.type === 'rate' ? 6 : 0) ? `<p>It was close, so it took ${r.ties} tie-breaker${r.ties > 1 ? 's' : ''} to settle it.</p>` : ''}<p id="saved" aria-live="polite"></p><div class="row" id="acts"></div></div>
     <div class="more">${q.type === 'axis' ? grid(q, r) : q.type === 'tug' ? pairs(q, r) : `<h2>How close it was</h2><div class="bars">${r.rank.map(([k, v]) => `<div class="${r.k.includes(k) ? 'me' : ''}"><span>${q.results[k].n}</span><i style="width:${v / max * 100}%"></i><em>${v}</em></div>`).join('')}</div>`}${q.note ? `<p class="note">${q.note}</p>` : ''}</div></section>`;
+  Life.print($('#won'), r.label); if (run.fresh) { delete run.fresh; keep(); Life.confetti([q.theme.hot, q.theme.ink, q.theme.card]); Life.play('win'); }
   const acts = $('#acts'), said = $('#saved');
   const links = `<a class="btn" href="#labels">See my labels</a><button class="btn ghost" id="redo">Take it again</button>`;
   const saved = () => { said.textContent = S.user ? 'Saved to your profile.' : 'Saved on this device.'; acts.innerHTML = links + (S.user || !S.online ? '' : '<a class="btn ghost" href="#login">Make an account to keep it</a>'); redo(); };
@@ -171,12 +218,14 @@ function grid(q, r) {
 }
 
 function labels() {
-  const have = QUIZZES.filter(q => S.me.labels[q.id]), need = QUIZZES.filter(q => !S.me.labels[q.id]);
-  view.innerHTML = `<section class="board"><div class="who"><h1><span class="tape">${nice(S.me.name || 'My labels')}</span></h1><p>${have.length} of ${QUIZZES.length} labels collected</p><button class="btn ghost" id="rename">${S.me.name ? 'Change name' : 'Add your name'}</button></div><div id="nameBox"></div>
-    ${have.length ? `<div class="tags">${have.map((q, i) => `<div>${tag(q, S.me.labels[q.id], i)}<div class="under"><button data-edit="${q.id}">Edit</button><a href="#quiz-${q.id}">Quiz</a><button data-gone="${q.id}">Remove</button></div></div>`).join('')}</div>` : '<p class="empty">Nothing here yet. Take a quiz, or add one you already know.</p>'}
+  const have = QUIZZES.filter(q => S.me.labels[q.id]), need = QUIZZES.filter(q => !S.me.labels[q.id]), n = perRow();
+  view.innerHTML = `<section class="board"><div class="who"><svg class="ringbar" viewBox="0 0 64 64" role="img" aria-label="${have.length} of ${QUIZZES.length} labels collected"><circle cx="32" cy="32" r="27"/><circle class="done" cx="32" cy="32" r="27" pathLength="100" style="--done:${have.length / QUIZZES.length * 100}"/><text x="32" y="33" dy=".34em" text-anchor="middle">${have.length}</text></svg>
+      <h1><span class="tape">${nice(S.me.name || 'My labels')}</span></h1><p>${have.length} of ${QUIZZES.length} labels collected</p><button class="btn ghost" id="rename">${S.me.name ? 'Change name' : 'Add your name'}</button></div><div id="nameBox"></div>
+    ${have.length ? `<p class="hint">Tap a tag to turn it over. Drag it to give it a swing.</p><div class="tags">${lines(have.map(q => hanger(q, S.me.labels[q.id], true)), n)}</div>` : '<p class="empty">Your line’s empty. Take a quiz, or add one you already know.</p>'}
     <div id="manual"></div>
-    ${need.length ? `<h2>Still to collect</h2><ul class="gaps">${need.map(q => `<li><b>${q.name}</b><span>${q.from}</span><a class="btn" href="#quiz-${q.id}">Take the quiz</a><button class="btn ghost" data-edit="${q.id}">I know mine</button></li>`).join('')}</ul>` : '<h2>You’ve got the full set!</h2>'}
+    ${need.length ? `<h2>Still to collect</h2><ul class="gaps">${need.map(q => `<li style="${look(q.theme)}"><b>${q.name}</b><span>${q.from}</span><a class="btn" href="#quiz-${q.id}" data-portal="${q.theme.bg}">Take the quiz</a><button class="btn ghost" data-edit="${q.id}">I know mine</button></li>`).join('')}</ul>` : '<h2>You’ve got the full set!</h2>'}
     ${S.user ? `<h2>Account</h2><p>Logged in as ${esc(S.user.email)}</p><div class="row"><button class="btn ghost" id="out">Log out</button><button class="btn ghost" id="del">Delete account</button></div><div id="delBox"></div>` : S.online ? '<p class="push">These are only saved on this device. <a href="#login">Make an account</a> to keep them.</p>' : ''}</section>`;
+  liven();
   view.querySelectorAll('[data-edit]').forEach(b => { b.onclick = () => manual(byId(b.dataset.edit), $('#manual')); });
   view.querySelectorAll('[data-gone]').forEach(b => { b.onclick = () => { if (b.dataset.sure) store($('.who p'), () => S.removeLabel(b.dataset.gone), labels); else { b.dataset.sure = 1; b.textContent = 'Really remove?'; } }; });
   $('#rename').onclick = () => {
@@ -218,13 +267,41 @@ function login(join = true) {
 
 function nav() { $('#who').textContent = S.user ? tidy(S.me.name || 'My profile') : S.online ? 'Log in' : ''; $('#who').hidden = !S.user && !S.online; $('#who').href = S.user ? '#labels' : '#login'; }
 
+const AIR = { forest: ['fireflies', '#ffe08a'], sage: ['petals', '#fbfff4'], lavender: ['petals', '#fff3fb'], plum: ['fireflies', '#ffb8dc'], ocean: ['embers', '#d8f6ff'], peach: ['petals', '#fff6ef'] };
+const QUIZ_AIR = { enneagram: 'petals', faction: 'rain', mbti: 'motes', patronus: 'fireflies' };
+function atmosphere(q) {
+  const [kind, color] = q ? [QUIZ_AIR[q.id] || q.theme.dust, q.theme.hot] : AIR[Life.settings.look];
+  Life.specks(kind, color);
+  $('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim();
+}
+function lookMenu() {
+  const box = $('#looks'), b = $('#lookBtn'), set = Life.settings;
+  box.innerHTML = `<fieldset><legend>Colours</legend>${Object.entries(Life.LOOKS).map(([k, n]) => `<label><input type="radio" name="look" value="${k}" ${set.look === k ? 'checked' : ''}><i data-look="${k}"></i>${n}</label>`).join('')}</fieldset>
+    <label><input type="checkbox" id="sound" ${set.sound ? 'checked' : ''}>Sounds</label><label><input type="checkbox" id="calm" ${set.calm ? 'checked' : ''}>Calm mode, no moving bits</label>`;
+  const open = on => { box.hidden = !on; b.setAttribute('aria-expanded', on); };
+  b.onclick = () => open(box.hidden);
+  box.onchange = e => { if (e.target.name === 'look') set.look = e.target.value; set.sound = $('#sound').checked; set.calm = $('#calm').checked; Life.apply(); atmosphere(document.body.className ? QUIZZES.find(q => q.id === location.hash.split('-')[1]) : null); if (e.target.id === 'calm') route(); else Life.play('tick'); };
+  addEventListener('pointerdown', e => { if (!box.hidden && !box.contains(e.target) && e.target !== b) open(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) { open(false); b.focus(); } });
+}
+// Links to a quiz open in a growing circle. Answers give off a few sparks.
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-portal]');
+  if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); const b = a.getBoundingClientRect(); Life.portal(a.dataset.portal, e.clientX || b.left + b.width / 2, e.clientY || b.top + b.height / 2, () => go(a.getAttribute('href').slice(1))); return; }
+  const o = e.target.closest('#box button');
+  if (o) { const b = o.getBoundingClientRect(); Life.play('tick'); Life.burst(e.clientX || b.left + b.width / 2, e.clientY || b.top + b.height / 2, 14); }
+}, true);
+let columns = perRow();
+addEventListener('resize', () => { if (perRow() !== columns) { columns = perRow(); if (/^(#?$|#home|#quizzes|#labels)/.test(location.hash) && !$('.form')) route(); } });
+
 function route() {
   const h = location.hash.slice(1), [page, id] = h.split('-'), q = QUIZZES.find(x => x.id === id);
   const t = q?.theme;
   document.body.className = q ? 'themed' : '';
   document.body.style.cssText = t ? look(t) : '';
-  dust($('#dust'), t?.dust || 'none', t?.hot);
-  $('meta[name=theme-color]').content = t?.bg || '#cddbc6';
+  const where = q?.id || 'home', B = $('#backdrop');
+  if (B.dataset.at !== where) { B.dataset.at = where; B.innerHTML = scene(where); }
+  atmosphere(q);
   if (q && page === 'quiz') intro(q); else if (q && page === 'play') play(q); else if (q && page === 'result') results(q);
   else if (page === 'labels') labels(); else if (page === 'login') login(); else home();
   document.title = q ? `${q.name} quiz, Labelled` : 'Labelled';
@@ -232,7 +309,7 @@ function route() {
 }
 addEventListener('hashchange', route);
 $('#skip').onclick = e => { e.preventDefault(); view.focus(); };
-nav(); route();
+lookMenu(); nav(); route();
 let wasIn = false;
 S.start(msg => {
   nav();

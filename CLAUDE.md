@@ -13,6 +13,13 @@ Labelled is a quiz and label-collecting site for the owner and their friends. Se
 
 - Run `node release.mjs` before every push that changes `public/`. It stops browsers mixing old and new files. Commit JS changes first, then run it and commit again.
 
+## The new-look branch
+- `scenes.js` draws the backdrops and `life.js` runs every effect (specks, sparks, swinging tags, tilting cards, page changes, sounds). Check `still()` before adding motion, so calm mode and reduced motion keep working.
+- Colour looks are at the top of style.css and in `LOOKS` in life.js. Sounds are off until someone turns them on.
+- `new-look` is a trial. Only merge it into `main` when the owner says they like it.
+
 ## Plan
 1. Done: site, accounts, profile, all eleven quizzes, tie-breakers, wand and Patronus drawings.
-2. Next: friends, with shareable profiles and comparing labels. This needs new Firestore rules.
+2. Now: trying a new look on the `new-look` branch.
+3. Next: more quizzes and features.
+4. Last: friends, with shareable profiles and comparing labels. This needs new Firestore rules.

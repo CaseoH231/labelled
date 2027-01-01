@@ -27,6 +27,8 @@ Leave the build command empty and set the output folder to `public`. The live si
 - `public/js/ties.js`: tie-breaker lines for every result
 - `public/js/engine.js`: scoring and tie-breakers
 - `public/js/play.js`: the ways to answer (fire, doors, cards, hat, forest, train and so on)
+- `public/js/scenes.js`: the illustrated backdrops
+- `public/js/life.js`: effects, colour looks and sounds
 - `public/js/draw.js`: draws wands and Patronuses from their descriptions
 - `public/js/animals.js`, `icons.js`: shapes and icons
 - `public/js/text.js`: capital letters and neat fractions
