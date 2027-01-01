@@ -1,6 +1,8 @@
 // Scoring only. Nothing in here touches the page, so it is easy to test.
 // A "run" is { a: answers, t: tie-breaker picks, i: how many steps are done }.
-import { TIES, EDGE } from './ties.js';
+import { TIES as T1, EDGE } from './ties.js';
+import { TIES2 } from './more2.js';
+const TIES = { ...T1, ...TIES2 };
 
 export const newRun = () => ({ a: [], t: [], i: 0 });
 const WIN = 3;                    // you need to be this far ahead to skip the tie-breakers
@@ -14,7 +16,7 @@ export const count = q => q.type === 'rate' ? 36 : q.questions.length;
 
 export function base(q, run) {
   const s = Object.fromEntries(Object.keys(q.results).map(k => [k, 0]));
-  if (q.type === 'pick') q.questions.forEach((x, n) => { if (!x.s && run.a[n] != null) keysOf(x[run.a[n] + 1]).forEach(k => s[k]++); });
+  if (q.type === 'pick' || q.type === 'pair') q.questions.forEach((x, n) => { if (!x.s && run.a[n] != null) keysOf(x[run.a[n] + 1]).forEach(k => s[k]++); });
   if (q.type === 'tug') q.questions.forEach((x, n) => { const v = run.a[n] || 0; if (v) s[(v < 0 ? x.l : x.r)[0]] += Math.abs(v); });
   if (q.type === 'rate') enneaItems(q).forEach((x, n) => { s[x.t] += run.a[n] || 0; });
   return s;
@@ -45,6 +47,16 @@ function playBack(q, run, picks) {
     }
   }
   const T = TIES[q.id];
+  if (q.type === 'pair') {                                     // only the gap between second and third place matters
+    const keys = Object.keys(q.results);
+    for (let n = 0; n < T.ask.length; n++) {
+      const r = order(s, keys, last[0]); if (s[r[1]] - s[r[2]] >= WIN) break;
+      let c = keys.filter(k => s[k] >= s[r[1]] - 2 && !(s[k] - s[r[2]] >= WIN)); if (c.length < 2) c = [r[1], r[2]];
+      if (!left.length) return { s, last, stalled, ask: { text: T.ask[n], keys: c, opts: c.map(k => T.lines[k][n]) } };
+      last[0] = left.shift(); s[last[0]] += 2;
+    }
+    return { s, last, stalled };
+  }
   for (const [g, keys] of groups(q).entries()) {
     for (let n = 0; ; n++) {
       const r = order(s, keys, last[g]), gap = s[r[0]] - s[r[1]];
@@ -106,6 +118,10 @@ export function result(q, run) {
   }
   const { s, last, stalled } = end, ranks = groups(q).map((keys, g) => order(s, keys, last[g]));
   const rank = ranks[0].map(k => [k, s[k]]), top = ranks.map(r => r[0]), ties = run.t.length;
+  if (q.type === 'pair') {
+    const two = Object.keys(q.results).filter(k => top[0] === k || ranks[0][1] === k).join(''), P = q.pairs[two];
+    return { k: [two], rank, ties, two: [top[0], ranks[0][1]], label: P.n, d: P.d, sub: `${q.results[top[0]].n} and ${q.results[ranks[0][1]].n.toLowerCase()}` };
+  }
   if (q.type === 'tug') {
     const type = top.slice(0, 4).join(''), tail = top[4] === 'A' ? 'A' : 'T';
     return { k: [type], label: `${type}-${tail}`, sub: '', d: q.types[type], ties, pairs: q.groups.map(([x, y]) => ({ x, y, sx: s[x], sy: s[y] })), rank: [] };
@@ -125,5 +141,5 @@ export function result(q, run) {
     const names = stalled[0].map(k => q.results[k].n), list = names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join(' and ');
     return { k: stalled[0], even: true, rank, ties, label: q.stall.label, sub: `${list}`, d: q.stall.d };
   }
-  return { k: [top[0]], rank, ties, label: q.results[top[0]].n, sub: '' };
+  return { k: [top[0]], rank, ties, label: q.results[top[0]].n, sub: q.second ? `${q.second} ${q.results[ranks[0][1]].n}` : '' };
 }

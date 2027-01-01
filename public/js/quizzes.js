@@ -4,10 +4,13 @@
 // type "tug": drag between two sides, one pair of letters at a time.
 // type "rate": slide statements from "No" to "So me", then tie-breakers.
 // mode: how you answer it (offer, hold, bowls, doors, deal, slide, hat, forest, boxes, train, tug). See play.js.
-// Hogwarts house, Patronus, wand, district and MBTI are in more.js. Tie-breakers are in ties.js.
+// type "pair": finds your top two, which together give the result.
+// Hogwarts house, Patronus, wand, district and MBTI are in more.js. The next five are in more2.js. Tie-breakers are in ties.js.
 
 import { icon } from './icons.js';
 import { MORE } from './more.js';
+import { MORE2 } from './more2.js';
+import { animalIcon } from './draw.js';
 
 const svg = d => `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
@@ -242,5 +245,8 @@ export const QUIZZES = [
 ];
 
 QUIZZES.unshift(...MORE.splice(0, 1));   // house goes first
-QUIZZES.push(...MORE);
+QUIZZES.push(...MORE, ...MORE2);
+const KIND = { house: 'stories', cabin: 'stories', nation: 'stories', faction: 'stories', patronus: 'stories', wand: 'stories', district: 'stories', daemon: 'stories', clan: 'stories', alignment: 'games', class: 'games', guild: 'games', pokemon: 'games', enneagram: 'you', mbti: 'you', temperament: 'you' };
+QUIZZES.forEach(q => { q.kind = KIND[q.id]; });
+Object.values(QUIZZES.find(q => q.id === 'daemon').results).forEach(x => { x.e = x.e || animalIcon(x.n); });
 export const byId = id => QUIZZES.find(q => q.id === id);

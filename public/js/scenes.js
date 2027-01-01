@@ -42,6 +42,26 @@ const SCENES = {
     const ch = (x, h) => `M${x} 420l6 ${-h}h24l6 ${h}z`, py = x => `<path fill="none" stroke="var(--s2)" stroke-width="5" d="M${x - 34} 400L${x} 170l34 230M${x - 50} 210h100M${x - 42} 250h84M${x - 26} 340l44-60M${x + 26} 340l-44-60"/>`;
     return L(1, HILLS[0] + ch(180, 300) + ch(240, 250) + ch(310, 330) + rect(160, 300, 240, 120)) + `<g class="l smoke" fill="var(--s1)">${[[198, 110], [258, 160], [328, 80]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="17"/><circle cx="${x + 24}" cy="${y - 26}" r="24"/><circle cx="${x + 62}" cy="${y - 50}" r="32"/>`).join('')}</g><g class="l">${[700, 980, 1260].map(py).join('')}<path fill="none" stroke="var(--s2)" stroke-width="3" d="M650 210q190 60 280 0t280 0 280 20"/></g>` + L(3, `M0 380${row(96, i => `l7 ${-30 - (i * 7 % 13)}l8 ${30 + (i * 7 % 13)}`)}V420H0z`);
   },
+  daemon() {                                                  // northern lights over the snow
+    return `<g class="l bob"><path fill="var(--s1)" d="M120 40q90 90 220 40t240 60 260-50 250 40 230-60v70q-120 90-240 50t-250 10-240 30-250-40-220 0z"/><path fill="var(--s2)" opacity=".55" d="M260 110q120 60 260 20t260 50 300-40 240 10v34q-120 50-250 30t-290 40-270-44-250 10z"/></g>` + L(1, 'M0 330l190-120 150 100 210-170 190 160 160-90 190 120 150-80 200 90V420H0z') + L(3, 'M0 372q240-44 520-10t520-10 400 6V420H0z');
+  },
+  guild() {                                                   // a city that never stops
+    const r = dice(41), t = (n, w, lo, hi) => row(n, i => { const h = lo + r() * (hi - lo), x = i * (1440 / n), k = w * (.6 + r() * .6), y = 420 - h; return rect(x, y, k, h) + (r() > .45 ? `M${x - 5} ${y}l${k / 2 + 5} ${-k * (.9 + r())}l${k / 2 + 5} ${k * (.9 + r())}z` : `M${x} ${y}a${k / 2} ${k / 2} 0 0 1 ${k} 0z`); });
+    return L(1, t(19, 66, 130, 300)) + L(2, t(14, 88, 90, 220), `<path class="lit" d="${row(34, () => rect(Math.floor(r() * 110) * 13, 290 + Math.floor(r() * 8) * 15, 4, 8))}"/>`) + L(3, 'M0 392q90-50 180 0t180 0 180 0 180 0 180 0 180 0 180 0 180 0V420H0z');
+  },
+  pokemon() {
+    const r = dice(53), tuft = y => row(44, i => { const x = i * 34 + r() * 12, h = 40 + r() * 34; return `M${x} ${y}q2${-h * .6} 12${-h}q4 ${h * .6} 10 ${h}z`.replace(/q2-/, 'q2 -').replace(/12-/, '12 -'); });
+    return `<g class="l"><circle class="lit soft" cx="1160" cy="110" r="60"/></g>` + L(1, 'M0 280Q240 130 480 250T960 220t480 30V420H0z') + L(2, 'M0 340Q300 250 640 330t800-30V420H0z' + tuft(346)) + L(3, tuft(408) + 'M0 404h1440v16H0z');
+  },
+  clan() {                                                    // tall trees round a clearing, under a big moon
+    const r = dice(67), trunk = (x, y, s) => `M${x - 8 * s} ${y}l4 ${-70 * s}h${8 * s}l4 ${70 * s}z`, top = (x, y, s) => [[0, -110, 46], [-34, -84, 34], [34, -84, 34], [0, -76, 38]].map(([a, b, c]) => `<circle cx="${x + a * s}" cy="${y + b * s}" r="${c * s}"/>`).join('');
+    const far = Array.from({ length: 14 }, (_, i) => [40 + i * 108, 230 + r() * 20, .6]), near = Array.from({ length: 8 }, (_, i) => [70 + i * 190, 320, 1]), wood = (n, hill, list) => L(n, hill + list.map(t => trunk(...t)).join(''), list.map(t => top(...t)).join(''));
+    return `<g class="l"><circle class="lit soft" cx="1100" cy="130" r="80"/></g>` + wood(1, HILLS[0], far) + wood(2, HILLS[1], near) + L(3, HILLS[2] + row(40, i => `M${i * 37} 392q-16 -30 -26 -34q20 2 30 24q2 -26 14 -40q0 26 -4 38q10 -20 28 -24q-12 10 -22 36z`));
+  },
+  temperament() {                                             // a temple
+    const cols = (x, y, n, w, h) => rect(x - 24, y - 16, n * w + 28, 16) + `M${x - 34} ${y - 16}l${n * w / 2 + 24} ${-w * 1.1}l${n * w / 2 + 24} ${w * 1.1}z` + row(n, i => rect(x + i * w, y, w * .46, h)) + rect(x - 34, y + h, n * w + 48, 420 - y - h);
+    return L(1, 'M0 300l240-110 260 90 300-130 280 120 360-90V420H0z') + L(2, cols(470, 190, 8, 64, 150)) + L(3, 'M0 376q360-40 720-10t720-6V420H0z' + cols(70, 250, 3, 44, 130) + cols(1230, 262, 3, 40, 120));
+  },
   mbti: () => `<g class="l bob" font-family="Chakra Petch,sans-serif" font-weight="600">${[...'EISNTFJP'].map((c, i) => `<text x="${40 + i * 178}" y="${i % 2 ? 400 : 260}" font-size="${170 + (i % 3) * 50}" fill="var(--s${i % 2 + 1})">${c}</text>`).join('')}</g>`
 };
 // Behind a page, every layer is its own picture, so moving one never means redrawing the rest.

@@ -11,6 +11,7 @@ Labelled is a quiz and label-collecting site for the owner and their friends. Se
 - Never store or log passwords. Escape anything a person typed with `esc()`.
 - After a big update, summarise what changed and end with the total lines of code.
 
+- Give classes their own names. `.over` once meant two things and broke dragging.
 - Run `node release.mjs` before every push that changes `public/`. It stops browsers mixing old and new files. Commit JS changes first, then run it and commit again.
 
 ## Look and effects
@@ -19,6 +20,6 @@ Labelled is a quiz and label-collecting site for the owner and their friends. Se
 - Keep it smooth. Only move things with `transform`, `rotate` or `opacity`, and only whole layers. Never set a CSS variable on `html` or `body` while the pointer moves: it makes the browser restyle the whole page.
 
 ## Plan
-1. Done: site, accounts, profile, eleven quizzes, tie-breakers, drawings, the night forest look.
-2. Now: more quizzes and features.
+1. Done: site, accounts, profile, sixteen quizzes, tie-breakers, drawings, the night forest look, quiz filters.
+2. Next: more features, and more quizzes when the owner wants them.
 3. Last: friends, with shareable profiles and comparing labels. This needs new Firestore rules.

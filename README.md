@@ -24,7 +24,8 @@ Leave the build command empty and set the output folder to `public`. The live si
 
 - `public/js/quizzes.js`: the first six quizzes, with their colours and fonts
 - `public/js/more.js`: Hogwarts house, Patronus, wand, district and MBTI
-- `public/js/ties.js`: tie-breaker lines for every result
+- `public/js/more2.js`: dæmon, Magic guild, Pokémon type, Warriors clan and temperament, with their tie-breakers
+- `public/js/ties.js`: tie-breaker lines for the other quizzes
 - `public/js/engine.js`: scoring and tie-breakers
 - `public/js/play.js`: the ways to answer (fire, doors, cards, hat, forest, train and so on)
 - `public/js/scenes.js`: the illustrated backdrops
