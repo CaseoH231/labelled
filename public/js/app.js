@@ -94,7 +94,7 @@ async function store(err, work, then) {
 const go = h => { if (location.hash === '#' + h) route(); else location.hash = h; };
 
 function play(q) {
-  const run = runs[q.id] ||= E.newRun(), n = E.count(q);
+  const run = runs[q.id] || (runs[q.id] = E.newRun()), n = E.count(q);
   if (E.finished(q, run)) return go(`result-${q.id}`);
   view.innerHTML = `<section class="play m-${q.mode}"><div class="bar"><i></i></div><div class="top"><button class="btn ghost" id="back">Back</button><span id="count"></span><a class="btn ghost" href="#quiz-${q.id}">Leave</a></div>
     ${q.type === 'rate' ? '<svg id="sym" viewBox="-125 -125 250 250" aria-hidden="true"></svg>' : ''}<h1 id="ask" tabindex="-1" aria-live="polite"></h1><div id="box"></div></section>`;

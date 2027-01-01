@@ -122,7 +122,7 @@ export function result(q, run) {
       sub: `${inches(slideTotal(q, run, 'len'))} inches, ${q.bends[Math.round(slideTotal(q, run, 'bend') / 2)]}` };
   }
   if (stalled[0]) {
-    const names = stalled[0].map(k => q.results[k].n), list = names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(' and ');
+    const names = stalled[0].map(k => q.results[k].n), list = names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join(' and ');
     return { k: stalled[0], even: true, rank, ties, label: q.stall.label, sub: `${list}`, d: q.stall.d };
   }
   return { k: [top[0]], rank, ties, label: q.results[top[0]].n, sub: '' };
