@@ -15,7 +15,7 @@ if (!/^(localhost|127\.|192\.168\.)/.test(location.hostname) && location.protoco
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almendra:wght@700&family=Barlow+Condensed:wght@600&family=Barlow:wght@400;600&family=Chakra+Petch:wght@600&family=Cinzel:wght@700&family=Gloock&family=Kaisei+Decol:wght@700&family=Pirata+One&display=swap">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 <a id="skip" href="#view">Skip to content</a>
@@ -27,6 +27,19 @@ if (!/^(localhost|127\.|192\.168\.)/.test(location.hostname) && location.protoco
 <script>let wrong = ''; addEventListener('error', e => { wrong = wrong || e.message || (e.target.src || e.target.href ? 'could not load ' + (e.target.src || e.target.href) : ''); }, true);</script>
 <script type="module" src="js/app.js"></script>
 <script>
+// If the styles didn't arrive, fetch a brand new copy and put it straight into the page.
+addEventListener('load', async () => {
+  if (getComputedStyle(document.documentElement).getPropertyValue('--styled').trim()) return;
+  let why = '';
+  for (const url of ['css/style.css?fresh=' + Date.now(), 'https://cdn.jsdelivr.net/gh/CaseoH231/labelled@main/public/css/style.css']) {
+    try {
+      const r = await fetch(url, { cache: 'reload' }), text = await r.text();
+      if (r.ok && text.includes('--styled')) { const el = document.createElement('style'); el.textContent = text; document.head.append(el); return; }
+      why += ` [${r.status} ${r.headers.get('content-type')}]`;
+    } catch (e) { why += ` [${e.message}]`; }
+  }
+  const n = document.getElementById('notice'); n.hidden = false; n.textContent = 'The styles are being blocked on this device. Details:' + why + ' ' + location.href;
+});
 // If the page is still empty after loading, the browser has mixed old and new files. Fetch fresh copies and reload once.
 addEventListener('load', () => setTimeout(async () => {
   const view = document.getElementById('view'), tried = () => { try { return sessionStorage.fixed; } catch { return true; } };
