@@ -2,7 +2,7 @@
 // so nobody's browser can use an old or broken saved copy. It also points the backup copy at the latest commit.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { execSync } from 'node:child_process';
-const page = 'public/index.html', v = Date.now().toString(36), hash = execSync('git log -1 --format=%H -- public/js').toString().trim();
+const page = 'public/index.html', v = Date.now().toString(36), hash = execSync('git log -1 --format=%H -- public/js public/css').toString().trim();
 const map = Object.fromEntries(readdirSync('public/js').sort().map(f => [`./js/${f}`, `./js/${f}?v=${v}`]));
 let s = readFileSync(page, 'utf8');
 s = s.replace(/<script type="importmap">.*?<\/script>/s, `<script type="importmap">${JSON.stringify({ imports: map })}</script>`)
