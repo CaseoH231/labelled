@@ -4,6 +4,9 @@ Labelled is a quiz and label-collecting site for the owner and their friends. Se
 
 - Plain ES modules, no build step, no framework. Hosted on Cloudflare from `public/`. Firebase Auth (email and password only) and Firestore Lite.
 - Each quiz has its own theme, font and way of answering. Keep it as interactive as possible, and keep every mode usable by tap and keyboard.
+- Base quizzes on real sources and credit them in `src` (shown on the quiz page). MBTI uses the open-licensed OEJTS items word for word; keep its credit and licence.
+- No answer should sound nicer, or more like a villain, than the others. That is what pushed people into Hufflepuff.
+- When questions change, raise the quiz's `v` so half-finished runs are thrown away.
 - Write original questions. Don't copy official quizzes, logos, crests or character art.
 - Pick quizzes must be fair: every question splits all results evenly between its answers. Close results go to tie-breakers in ties.js until someone is 3 points ahead, and nobody level with the top is ever dropped. House can end in Hatstall and faction in Divergent.
 - Run anything a person types through `tidy()` (capital first letter, 3/4 becomes ¾).

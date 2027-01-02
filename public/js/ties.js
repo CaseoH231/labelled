@@ -45,10 +45,10 @@ export const TIES = {
     Er: ['I want to understand everything', 'Being wrong about something big', 'To keep learning', '“They had to look it up straight away”']
   } },
   house: { ask: ASK, lines: {
-    Gr: ['I’d rather do the brave thing and get it wrong', 'Standing by when I should have done something', 'A reason to be brave', '“They didn’t even think about it”'],
-    Hu: ['I’d rather be good to people than impressive', 'Letting someone down who trusted me', 'To be part of something', '“They always turn up”'],
-    Ra: ['I’d rather know than be comfortable', 'Running out of things to wonder about', 'Something interesting to think about', '“I have no idea how their brain works”'],
-    Sl: ['I know what I want, and I’ll get there my own way', 'My closest person choosing somebody else', 'To become somebody', '“They’ve had a plan this whole time”']
+    Gr: ['I’d rather do it badly than not do it', 'Hanging back when I could have done something', 'Something worth being brave for', '“They were already halfway out of the door”'],
+    Hu: ['I’d rather be relied on than noticed', 'Being the one who let everybody down', 'A place where I belong', '“If they said they’d do it, it’s done”'],
+    Ra: ['I’d rather know, even if I don’t like the answer', 'Being wrong about something I was sure of', 'Something new to think about', '“I have no idea how their brain works”'],
+    Sl: ['I’d rather aim high and be called too much', 'My closest person choosing somebody else', 'To make something of myself', '“They’ve had a plan this whole time”']
   } },
   patronus: { ask: ['Which one sounds most like you?', 'What are you most scared of?', 'What makes you feel better?'], lines: {
     St: ['I stay calm so other people can', 'Not being there when I’m needed', 'A long walk somewhere quiet'],

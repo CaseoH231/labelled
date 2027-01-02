@@ -12,6 +12,7 @@ const $ = s => document.querySelector(s), view = $('#view');
 const RUNS = 'labelled-runs-2', SCALE = ['No', 'Not really', 'Kind of', 'Mostly', 'So me'];
 let runs = {};
 try { runs = JSON.parse(localStorage.getItem(RUNS)) || {}; } catch { /* private window */ }
+for (const q of QUIZZES) if (runs[q.id] && runs[q.id].v !== q.v) delete runs[q.id];   // the questions have changed since then
 const keep = () => { try { localStorage.setItem(RUNS, JSON.stringify(runs)); } catch { /* private window */ } };
 
 const look = t => `--bg:${t.bg};--ink:${t.ink};--card:${t.card || t.bg};--cardInk:${t.cardInk || t.ink};--hot:${t.hot || t.ink};--on:${t.on || t.bg};--font:'${t.font}'`;
@@ -99,7 +100,7 @@ function intro(q) {
   view.innerHTML = `<section class="intro"><div class="words"><p class="from">${q.from}</p><h1>${q.title}</h1><p>${q.about}</p><p><b>${q.how}</b></p><p>${E.count(q)} questions. If it’s close at the end, you’ll get tie-breakers until there’s a clear answer.</p>
     <div class="row"><a class="btn" href="#play-${q.id}">${going(q) ? 'Carry on' : 'Start'}</a>${going(q) ? '<button class="btn ghost" id="fresh">Start over</button>' : ''}<button class="btn ghost" id="know">I know mine</button></div></div>
     <div class="show" aria-hidden="true">${showcase(q)}</div><div id="manual"></div><div class="rest">
-    <h2>What you could get</h2><ul class="could">${(q.types ? q.options.map(o => `<li>${o}</li>`) : Object.values(q.pairs || q.results).map(x => `<li>${q.id === 'wand' ? '' : `<i>${x.e}</i>`}${x.n}</li>`)).join('')}${q.stall ? `<li><i>◇</i>${q.stall.label}</li>` : ''}</ul></div></section>`;
+    <h2>What you could get</h2><ul class="could">${(q.types ? q.options.map(o => `<li>${o}</li>`) : Object.values(q.pairs || q.results).map(x => `<li>${q.id === 'wand' ? '' : `<i>${x.e}</i>`}${x.n}</li>`)).join('')}${q.stall ? `<li><i>◇</i>${q.stall.label}</li>` : ''}</ul>${q.src ? `<h2>Where the questions come from</h2><p class="src">${q.src}</p>` : ''}</div></section>`;
   parade(q);
   $('#fresh')?.addEventListener('click', () => { delete runs[q.id]; keep(); location.hash = `play-${q.id}`; });
   $('#know').onclick = () => manual(q, $('#manual'));
@@ -135,6 +136,7 @@ function manual(q, box) {
     store(box.querySelector('.err'), () => S.setLabel(q.id, { label: pair ? pair[1] : v, sub: tidy($('#mSub').value), ...(v === '_' ? { even: true } : pair && !q.options ? { k: [v] } : {}) }), () => go('labels'));
   };
   autoTidy($('#mSub'));
+  if (opts) $('#mLabel').addEventListener('change', () => { if ($('#mSub').value === nice(old?.sub)) $('#mSub').value = ''; });   // the old note was about the old label
   if (q.free) {                                              // draw it as they type
     autoTidy($('#mLabel'));
     const sketch = () => {
@@ -152,7 +154,7 @@ async function store(err, work, then) {
 const go = h => { if (location.hash === '#' + h) route(); else location.hash = h; };
 
 function play(q) {
-  const run = runs[q.id] || (runs[q.id] = E.newRun()), n = E.count(q);
+  const run = runs[q.id] || (runs[q.id] = E.newRun(q)), n = E.count(q);
   if (E.finished(q, run)) return go(`result-${q.id}`);
   view.innerHTML = `<section class="play m-${q.mode}"><div class="bar"><i></i></div><div class="top"><button class="btn ghost" id="back">Back</button><span id="count"></span><a class="btn ghost" href="#quiz-${q.id}">Leave</a></div>
     ${q.type === 'rate' ? '<svg id="sym" viewBox="-125 -125 250 250" aria-hidden="true"></svg>' : ''}<h1 id="ask" tabindex="-1" aria-live="polite"></h1><div id="box"></div></section>`;

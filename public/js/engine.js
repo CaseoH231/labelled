@@ -4,7 +4,7 @@ import { TIES as T1, EDGE } from './ties.js';
 import { TIES2 } from './more2.js';
 const TIES = { ...T1, ...TIES2 };
 
-export const newRun = () => ({ a: [], t: [], i: 0 });
+export const newRun = q => ({ a: [], t: [], i: 0, v: q?.v });
 const WIN = 3;                    // you need to be this far ahead to skip the tie-breakers
 const keysOf = o => o[1].split(' ');
 const groups = q => q.groups || [Object.keys(q.results)];
@@ -24,9 +24,9 @@ export function base(q, run) {
 
 const order = (s, keys, last) => [...keys].sort((x, y) => s[y] - s[x] || (y === last) - (x === last));
 
-// Who is still in it: everyone within two points, or fewer if that is a crowd. Nobody level with the top is ever dropped.
-function close(s, r) {
-  for (const gap of [2, 1, 0]) { const c = r.filter(k => s[k] >= s[r[0]] - gap); if (c.length >= 2 && c.length <= 6) return c.sort(); }
+// Who is still in it: everyone close enough to catch up, or fewer if that is a crowd. Nobody level with the top is ever dropped.
+function close(s, r, most) {
+  for (let gap = most; gap >= 0; gap--) { const c = r.filter(k => s[k] >= s[r[0]] - gap); if (c.length >= 2 && c.length <= 6) return c.sort(); }
   const c = r.filter(k => s[k] >= s[r[0]] - 1); return (c.length >= 2 ? c : r.slice(0, 2)).sort();
 }
 
@@ -46,7 +46,7 @@ function playBack(q, run, picks) {
       last[0] = left.shift(); s[last[0]] += 2;
     }
   }
-  const T = TIES[q.id];
+  const T = TIES[q.id], win = q.win || WIN;
   if (q.type === 'pair') {                                     // only the gap between second and third place matters
     const keys = Object.keys(q.results);
     for (let n = 0; n < T.ask.length; n++) {
@@ -60,20 +60,20 @@ function playBack(q, run, picks) {
   for (const [g, keys] of groups(q).entries()) {
     for (let n = 0; ; n++) {
       const r = order(s, keys, last[g]), gap = s[r[0]] - s[r[1]];
-      if (gap >= WIN) break;
+      if (gap >= win) break;
       if (n >= T.ask.length) {
         if (q.stall && gap <= 1) {
           const stuck = r.filter(k => s[k] >= s[r[0]] - 1);
           if (q.choice) {
             if (!left.length) return { s, last, stalled, ask: { text: q.choice, keys: [...stuck, '_'], opts: [...stuck.map(k => q.results[k].n), 'Leave me as a hatstall'] } };
             const c = left.shift();
-            if (c !== '_') { s[c] += WIN; last[g] = c; break; }
+            if (c !== '_') { s[c] += win; last[g] = c; break; }
           }
           stalled[g] = stuck;
         }
         break;
       }
-      const c = close(s, r);
+      const c = close(s, r, win - 1);
       if (!left.length) return { s, last, stalled, ask: { text: T.ask[n], keys: c, opts: c.map(k => T.lines[k][n]) } };
       last[g] = left.shift(); s[last[g]] += 2;
     }
