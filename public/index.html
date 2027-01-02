@@ -15,8 +15,8 @@ if (!/^(localhost|127\.|192\.168\.)/.test(location.hostname) && location.protoco
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Almendra:wght@700&family=Barlow+Condensed:wght@600&family=Barlow:wght@400;600&family=Chakra+Petch:wght@600&family=Cinzel:wght@700&family=Fredoka:wght@600&family=Gloock&family=Kaisei+Decol:wght@700&family=Pirata+One&display=swap">
-<script type="importmap">{"imports":{"./js/animals.js":"./js/animals.js?v=mycs5cf4","./js/app.js":"./js/app.js?v=mycs5cf4","./js/config.js":"./js/config.js?v=mycs5cf4","./js/draw.js":"./js/draw.js?v=mycs5cf4","./js/engine.js":"./js/engine.js?v=mycs5cf4","./js/icons.js":"./js/icons.js?v=mycs5cf4","./js/life.js":"./js/life.js?v=mycs5cf4","./js/more.js":"./js/more.js?v=mycs5cf4","./js/more2.js":"./js/more2.js?v=mycs5cf4","./js/play.js":"./js/play.js?v=mycs5cf4","./js/quizzes.js":"./js/quizzes.js?v=mycs5cf4","./js/scenes.js":"./js/scenes.js?v=mycs5cf4","./js/store.js":"./js/store.js?v=mycs5cf4","./js/text.js":"./js/text.js?v=mycs5cf4","./js/ties.js":"./js/ties.js?v=mycs5cf4"}}</script>
-<link rel="stylesheet" href="css/style.css?v=mycs5cf4">
+<script type="importmap">{"imports":{"./js/animals.js":"./js/animals.js?v=mydsza3b","./js/app.js":"./js/app.js?v=mydsza3b","./js/config.js":"./js/config.js?v=mydsza3b","./js/draw.js":"./js/draw.js?v=mydsza3b","./js/engine.js":"./js/engine.js?v=mydsza3b","./js/icons.js":"./js/icons.js?v=mydsza3b","./js/life.js":"./js/life.js?v=mydsza3b","./js/more.js":"./js/more.js?v=mydsza3b","./js/more2.js":"./js/more2.js?v=mydsza3b","./js/play.js":"./js/play.js?v=mydsza3b","./js/quizzes.js":"./js/quizzes.js?v=mydsza3b","./js/scenes.js":"./js/scenes.js?v=mydsza3b","./js/store.js":"./js/store.js?v=mydsza3b","./js/text.js":"./js/text.js?v=mydsza3b","./js/ties.js":"./js/ties.js?v=mydsza3b"}}</script>
+<link rel="stylesheet" href="css/style.css?v=mydsza3b">
 </head>
 <body>
 <a id="skip" href="#view">Skip to content</a>
@@ -28,13 +28,13 @@ if (!/^(localhost|127\.|192\.168\.)/.test(location.hostname) && location.protoco
 <main id="view" tabindex="-1"></main>
 <footer>Made by a fan, for friends. Not connected to any of the books, games or shows. Icons from <a href="https://game-icons.net">game-icons.net</a>.</footer>
 <script>let wrong = ''; addEventListener('error', e => { wrong = wrong || e.message || (e.target.src || e.target.href ? 'could not load ' + (e.target.src || e.target.href) : ''); }, true);</script>
-<script type="module" src="js/app.js?v=mycs5cf4"></script>
+<script type="module" src="js/app.js?v=mydsza3b"></script>
 <script>
 // If the styles didn't arrive, fetch a brand new copy and put it straight into the page.
 addEventListener('load', async () => {
   if (getComputedStyle(document.documentElement).getPropertyValue('--styled').trim()) return;
   let why = '';
-  for (const url of ['css/style.css?fresh=' + Date.now(), 'https://cdn.jsdelivr.net/gh/CaseoH231/labelled@bbc17ec0f86574e907f81c50050f3e6eb12fd34b/public/css/style.css']) {
+  for (const url of ['css/style.css?fresh=' + Date.now(), 'https://cdn.jsdelivr.net/gh/CaseoH231/labelled@29c7076658c456d4108aeef89b5d2fe02111fbca/public/css/style.css']) {
     try {
       const r = await fetch(url, { cache: 'reload' }), text = await r.text();
       if (r.ok && text.includes('--styled')) { const el = document.createElement('style'); el.textContent = text; document.head.append(el); return; }
@@ -45,7 +45,7 @@ addEventListener('load', async () => {
 });
 // If the page is still empty after loading, a code file is missing or broken. Reload once, then use the backup copy.
 addEventListener('load', () => setTimeout(async () => {
-  const view = document.getElementById('view'), empty = () => !view.childElementCount, BACKUP = 'https://cdn.jsdelivr.net/gh/CaseoH231/labelled@bbc17ec0f86574e907f81c50050f3e6eb12fd34b/public/js/app.js';
+  const view = document.getElementById('view'), empty = () => !view.childElementCount, BACKUP = 'https://cdn.jsdelivr.net/gh/CaseoH231/labelled@29c7076658c456d4108aeef89b5d2fe02111fbca/public/js/app.js';
   let tried = true; try { tried = sessionStorage.fixed; } catch { /* private window */ }
   if (!empty()) { try { delete sessionStorage.fixed; } catch { /* private window */ } return; }
   const map = document.querySelector('script[type=importmap]'), files = Object.values(JSON.parse(map.textContent).imports || {}), bad = [];
